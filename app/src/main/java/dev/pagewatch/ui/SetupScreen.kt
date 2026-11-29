@@ -1,8 +1,10 @@
 package dev.pagewatch.ui
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -119,7 +122,16 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     var error by remember { mutableStateOf<String?>(null) }
     var test by remember { mutableStateOf<CheckResult?>(null) }
 
-    val web = remember { Web.create(ctx, desktop) }
+    // Address the WebView is on right now; some sites send you elsewhere (e.g. when you decline cookies).
+    var pageUrl by remember { mutableStateOf("") }
+    val web = remember {
+        Web.create(ctx, desktop).apply {
+            webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { pageUrl = url ?: "" }
+                override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) { pageUrl = url ?: "" }
+            }
+        }
+    }
     DisposableEffect(Unit) { onDispose { web.destroy() } }
 
     fun applySentence() {
@@ -131,6 +143,14 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     }
 
     fun normalizedUrl(): String = url.trim().let { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+
+    fun siteOf(u: String): String = Uri.parse(u).host?.lowercase()?.removePrefix("www.") ?: ""
+
+    fun onSite(): Boolean {
+        val here = siteOf(pageUrl)
+        val target = siteOf(normalizedUrl())
+        return here.isEmpty() || pageUrl.startsWith("about:") || here == target || here.endsWith(".$target")
+    }
 
     fun onScanned(d: Discovery) {
         discovery = d
@@ -255,12 +275,47 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    // Which site this is, with reload.
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            siteOf(pageUrl).ifEmpty { siteOf(normalizedUrl()) },
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (onSite()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                        )
+                        IconButton(onClick = { web.loadUrl(normalizedUrl()) }) {
+                            Icon(Icons.Default.Refresh, stringResource(R.string.reload))
+                        }
+                    }
+                    if (!onSite()) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(
+                                    stringResource(R.string.left_site, siteOf(pageUrl), siteOf(normalizedUrl())),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                                Button(onClick = { web.loadUrl(normalizedUrl()) }, modifier = Modifier.padding(top = 8.dp)) {
+                                    Text(stringResource(R.string.back_to, siteOf(normalizedUrl())))
+                                }
+                            }
+                        }
+                    }
                     AndroidView(
                         factory = { (web.parent as? ViewGroup)?.removeView(web); web },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                     Column(Modifier.padding(12.dp)) {
-                        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        error?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(
+                                onClick = { onScanned(Discovery(emptyList(), null, 1)) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            ) { Text(stringResource(R.string.use_selector)) }
+                        }
                         Button(
                             onClick = {
                                 error = null
@@ -270,16 +325,16 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                                         val d = PageSession(web, Web.script(ctx)).discover(8) { n ->
                                             busy = ctx.getString(R.string.scanning_page, n)
                                         }
-                                        onScanned(d)
+                                        if (d.families.isEmpty()) error = ctx.getString(R.string.nothing_found_page)
+                                        else onScanned(d)
                                     } catch (e: ScanException) {
-                                        // Nothing recognisable: let the user enter a CSS selector.
-                                        onScanned(Discovery(emptyList(), null, 1))
+                                        error = ctx.getString(R.string.nothing_found_page)
                                     } finally {
                                         busy = null
                                     }
                                 }
                             },
-                            enabled = busy == null,
+                            enabled = busy == null && onSite(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (busy != null) {

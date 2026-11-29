@@ -41,6 +41,9 @@
     <string name="battery_on">Battery optimisation is off for PageWatch: checks run on time.</string>
     <string name="battery_off">Battery optimisation may delay checks when the phone is idle.</string>
     <string name="allow">Allow background checks</string>
+    <string name="updates">Updates</string>
+    <string name="updates_body">Installed: version %1$s. New versions are published on GitHub. Download the APK there and open it: Android installs it as an update and keeps your monitors.</string>
+    <string name="get_update">Get the latest version</string>
     <string name="about">About</string>
     <string name="about_body">PageWatch %1$s. Checks run on this phone only; nothing is sent anywhere except the page requests themselves.</string>
 
@@ -65,7 +68,12 @@
     <string name="open_page">Open page</string>
 
     <!-- Setup step 2 -->
-    <string name="step2_hint">Close any pop-ups (age check, cookies) if you need to, then tap Scan. PageWatch looks for statuses and labels it can count, also on the next pages.</string>
+    <string name="step2_hint">You don't have to close pop-ups: PageWatch can read the page behind them. Careful: on some sites, declining cookies or the age check sends you to another website. Tap Scan when the page has loaded.</string>
+    <string name="reload">Reload</string>
+    <string name="left_site">This is %1$s, not %2$s. Some sites send you away when you decline cookies or the age check. Go back and tap Scan without closing the pop-up.</string>
+    <string name="back_to">Back to %1$s</string>
+    <string name="nothing_found_page">Nothing to count was recognised on this page. Wait until it has fully loaded and scan again, or enter a CSS selector.</string>
+    <string name="use_selector">Enter a CSS selector instead</string>
     <string name="scan_page">Scan this page</string>
     <string name="scanning_page">Scanning page %1$d…</string>
 

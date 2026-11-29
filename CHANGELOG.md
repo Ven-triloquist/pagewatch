@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- The page step shows which site you are on. If the site sends you elsewhere (on some sites declining cookies or the age check does that), you get a warning and a "Back to ..." button, and scanning the wrong site is blocked.
+- You don't have to close pop-ups before scanning: PageWatch reads the page behind them.
+- "Nothing found" now stays on the page step with a clear message, instead of jumping to the CSS selector screen.
+- Plain http pages can be opened.
+- Settings → Updates: shows the installed version and opens the latest release. Install the new APK over the old one; your monitors are kept.
+
 ## 0.1.0
 
 First version.

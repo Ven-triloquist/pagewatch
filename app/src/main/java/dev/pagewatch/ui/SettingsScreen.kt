@@ -107,11 +107,22 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(24.dp))
+            Section(stringResource(R.string.updates))
+            Text(stringResource(R.string.updates_body, version), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(
+                onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL))) },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.get_update)) }
+
+            Spacer(Modifier.height(24.dp))
             Section(stringResource(R.string.about))
             Text(stringResource(R.string.about_body, version), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
+
+/** Latest release on GitHub (private repo: opens in the browser where you are signed in). */
+private const val RELEASES_URL = "https://github.com/Ven-triloquist/pagewatch/releases/latest"
 
 @Composable
 private fun Section(title: String) {

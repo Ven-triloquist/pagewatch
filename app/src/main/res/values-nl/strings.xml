@@ -39,6 +39,9 @@
     <string name="battery_on">Batterijoptimalisatie staat uit voor PageWatch: controles lopen op tijd.</string>
     <string name="battery_off">Batterijoptimalisatie kan controles vertragen als de telefoon niet gebruikt wordt.</string>
     <string name="allow">Controles op de achtergrond toestaan</string>
+    <string name="updates">Updates</string>
+    <string name="updates_body">Geïnstalleerd: versie %1$s. Nieuwe versies verschijnen op GitHub. Download daar de APK en open hem: Android installeert hem als update en je monitors blijven bewaard.</string>
+    <string name="get_update">Nieuwste versie downloaden</string>
     <string name="about">Over</string>
     <string name="about_body">PageWatch %1$s. Controles draaien alleen op deze telefoon; er wordt niets verstuurd behalve het opvragen van de pagina\'s zelf.</string>
 
@@ -63,7 +66,12 @@
     <string name="open_page">Pagina openen</string>
 
     <!-- Setup step 2 -->
-    <string name="step2_hint">Sluit eventueel pop-ups (leeftijdscheck, cookies) en tik dan op Scannen. PageWatch zoekt statussen en labels die het kan tellen, ook op de volgende pagina\'s.</string>
+    <string name="step2_hint">Je hoeft pop-ups niet te sluiten: PageWatch kan de pagina erachter lezen. Let op: op sommige sites word je naar een andere website gestuurd als je cookies of de leeftijdscheck weigert. Tik op Scannen zodra de pagina geladen is.</string>
+    <string name="reload">Opnieuw laden</string>
+    <string name="left_site">Dit is %1$s, niet %2$s. Sommige sites sturen je weg als je cookies of de leeftijdscheck weigert. Ga terug en tik op Scannen zonder de pop-up te sluiten.</string>
+    <string name="back_to">Terug naar %1$s</string>
+    <string name="nothing_found_page">Er is niets herkend om te tellen op deze pagina. Wacht tot de pagina helemaal geladen is en scan opnieuw, of vul een CSS-selector in.</string>
+    <string name="use_selector">Liever een CSS-selector invullen</string>
     <string name="scan_page">Deze pagina scannen</string>
     <string name="scanning_page">Pagina %1$d scannen…</string>
 
