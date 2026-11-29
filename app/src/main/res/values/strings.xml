@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PageWatch</string>
+
+    <!-- Home -->
+    <string name="settings">Settings</string>
+    <string name="new_monitor">New monitor</string>
+    <string name="edit_monitor">Edit monitor</string>
+    <string name="empty_title">Watch any web page</string>
+    <string name="empty_body">Tell PageWatch which page to check and what you want to know, for example how many items have a certain status. It checks in the background and notifies you when your condition is met.</string>
+    <string name="checking">Checking…</string>
+    <string name="never_checked">Not checked yet</string>
+    <string name="checked_ago">Checked %1$s</string>
+    <string name="state_new">New</string>
+    <string name="state_error">Check failed</string>
+    <string name="state_met">Condition met</string>
+    <string name="state_not_met">Not yet</string>
+
+    <!-- Detail -->
+    <string name="back">Back</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="check_now">Check now</string>
+    <string name="paused_hint">Paused: background checks are off. Turn the switch on to resume.</string>
+    <string name="history">History</string>
+    <string name="history_empty">No checks yet.</string>
+    <string name="history_pages">Pages checked: %1$d</string>
+    <string name="delete_title">Delete monitor?</string>
+    <string name="delete_body">“%1$s” and its history will be removed.</string>
+
+    <!-- Settings -->
+    <string name="language">Language</string>
+    <string name="lang_system">Phone language</string>
+    <string name="lang_en">English</string>
+    <string name="lang_nl">Nederlands</string>
+    <string name="background">Background checks</string>
+    <string name="notif_on">Notifications are on.</string>
+    <string name="notif_off">Notifications are off, so you won\'t get alerts.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="battery_on">Battery optimisation is off for PageWatch: checks run on time.</string>
+    <string name="battery_off">Battery optimisation may delay checks when the phone is idle.</string>
+    <string name="allow">Allow background checks</string>
+    <string name="about">About</string>
+    <string name="about_body">PageWatch %1$s. Checks run on this phone only; nothing is sent anywhere except the page requests themselves.</string>
+
+    <!-- Notifications -->
+    <string name="channel_alerts">Alerts</string>
+    <string name="channel_problems">Check problems</string>
+    <string name="alert_met">%1$d × %2$s right now (%3$s)</string>
+    <string name="alert_over">No longer met: %1$d × %2$s (%3$s)</string>
+    <string name="err_no_items">Nothing to count was found on the page. The page may have changed, or it did not load.</string>
+    <string name="err_timeout">The page took too long to load.</string>
+    <string name="err_other">Check failed: %1$s</string>
+    <string name="every_min">every %1$d min</string>
+    <string name="every_hours">every %1$d h</string>
+
+    <!-- Setup step 1 -->
+    <string name="step1_title">What do you want to know?</string>
+    <string name="sentence_label">Describe it (optional)</string>
+    <string name="sentence_example">check example.com every 15 minutes and tell me when 2 or more are available</string>
+    <string name="understood">Understood: page %1$s · %2$s · %3$s</string>
+    <string name="url_label">Web address</string>
+    <string name="desktop_mode">Desktop version of the site</string>
+    <string name="open_page">Open page</string>
+
+    <!-- Setup step 2 -->
+    <string name="step2_hint">Close any pop-ups (age check, cookies) if you need to, then tap Scan. PageWatch looks for statuses and labels it can count, also on the next pages.</string>
+    <string name="scan_page">Scan this page</string>
+    <string name="scanning_page">Scanning page %1$d…</string>
+
+    <!-- Setup step 3 -->
+    <string name="step3_title">What should be counted?</string>
+    <string name="nothing_found">No statuses or labels were recognised. Enter a CSS selector for the elements to count.</string>
+    <string name="css_selector">CSS selector</string>
+    <string name="scanned_pages">Found on %1$d pages.</string>
+    <string name="choose_group">Several groups were found. Choose one:</string>
+    <string name="count_these">Count these</string>
+    <string name="notify_when">Notify me when the count is</string>
+    <string name="threshold">Number</string>
+    <string name="how_often">How often</string>
+    <string name="walk_pages">Count on all pages (taps “next”)</string>
+    <string name="stop_rule_end">Stops at the first page with only “%1$s”.</string>
+    <string name="stop_rule_none">Stops at the first page without any of these statuses.</string>
+    <string name="max_pages">Maximum pages</string>
+    <string name="notify_over">Also notify me when it is no longer true</string>
+    <string name="name">Name</string>
+    <string name="rescan">Scan the page again</string>
+    <string name="test">Test</string>
+    <string name="testing">Testing…</string>
+    <string name="test_met">Now: %1$d (on %2$d pages). The condition is met, so you\'ll get an alert at the first check.</string>
+    <string name="test_not_met">Now: %1$d (on %2$d pages). The condition is not met yet.</string>
+    <string name="save">Save</string>
+    <string name="pick_something">Choose at least one status and enter a number.</string>
+    <string name="op_ge">or more</string>
+    <string name="op_gt">more than</string>
+    <string name="op_eq">exactly</string>
+    <string name="op_le">or fewer</string>
+    <string name="op_lt">fewer than</string>
+</resources>

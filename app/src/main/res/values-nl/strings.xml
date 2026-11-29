@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home -->
+    <string name="settings">Instellingen</string>
+    <string name="new_monitor">Nieuwe monitor</string>
+    <string name="edit_monitor">Monitor bewerken</string>
+    <string name="empty_title">Houd elke webpagina in de gaten</string>
+    <string name="empty_body">Vertel PageWatch welke pagina het moet controleren en wat je wilt weten, bijvoorbeeld hoeveel items een bepaalde status hebben. Het controleert op de achtergrond en geeft een melding zodra je voorwaarde klopt.</string>
+    <string name="checking">Bezig met controleren…</string>
+    <string name="never_checked">Nog niet gecontroleerd</string>
+    <string name="checked_ago">Gecontroleerd %1$s</string>
+    <string name="state_new">Nieuw</string>
+    <string name="state_error">Controle mislukt</string>
+    <string name="state_met">Voorwaarde klopt</string>
+    <string name="state_not_met">Nog niet</string>
+
+    <!-- Detail -->
+    <string name="back">Terug</string>
+    <string name="edit">Bewerken</string>
+    <string name="delete">Verwijderen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="check_now">Nu controleren</string>
+    <string name="paused_hint">Gepauzeerd: controles op de achtergrond staan uit. Zet de schakelaar aan om verder te gaan.</string>
+    <string name="history">Geschiedenis</string>
+    <string name="history_empty">Nog geen controles.</string>
+    <string name="history_pages">Pagina\'s gecontroleerd: %1$d</string>
+    <string name="delete_title">Monitor verwijderen?</string>
+    <string name="delete_body">“%1$s” en de geschiedenis worden verwijderd.</string>
+
+    <!-- Settings -->
+    <string name="language">Taal</string>
+    <string name="lang_system">Taal van de telefoon</string>
+    <string name="lang_en">English</string>
+    <string name="lang_nl">Nederlands</string>
+    <string name="background">Controles op de achtergrond</string>
+    <string name="notif_on">Meldingen staan aan.</string>
+    <string name="notif_off">Meldingen staan uit, dus je krijgt geen waarschuwingen.</string>
+    <string name="open_settings">Instellingen openen</string>
+    <string name="battery_on">Batterijoptimalisatie staat uit voor PageWatch: controles lopen op tijd.</string>
+    <string name="battery_off">Batterijoptimalisatie kan controles vertragen als de telefoon niet gebruikt wordt.</string>
+    <string name="allow">Controles op de achtergrond toestaan</string>
+    <string name="about">Over</string>
+    <string name="about_body">PageWatch %1$s. Controles draaien alleen op deze telefoon; er wordt niets verstuurd behalve het opvragen van de pagina\'s zelf.</string>
+
+    <!-- Notifications -->
+    <string name="channel_alerts">Meldingen</string>
+    <string name="channel_problems">Problemen met controles</string>
+    <string name="alert_met">Nu %1$d × %2$s (%3$s)</string>
+    <string name="alert_over">Klopt niet meer: %1$d × %2$s (%3$s)</string>
+    <string name="err_no_items">Er is niets gevonden om te tellen. De pagina is misschien veranderd of niet geladen.</string>
+    <string name="err_timeout">Het laden van de pagina duurde te lang.</string>
+    <string name="err_other">Controle mislukt: %1$s</string>
+    <string name="every_min">elke %1$d min</string>
+    <string name="every_hours">elke %1$d uur</string>
+
+    <!-- Setup step 1 -->
+    <string name="step1_title">Wat wil je weten?</string>
+    <string name="sentence_label">Beschrijf het (optioneel)</string>
+    <string name="sentence_example">check voorbeeld.nl om de 15 minuten en vertel me wanneer 2 of meer beschikbaar zijn</string>
+    <string name="understood">Begrepen: pagina %1$s · %2$s · %3$s</string>
+    <string name="url_label">Webadres</string>
+    <string name="desktop_mode">Desktopversie van de site</string>
+    <string name="open_page">Pagina openen</string>
+
+    <!-- Setup step 2 -->
+    <string name="step2_hint">Sluit eventueel pop-ups (leeftijdscheck, cookies) en tik dan op Scannen. PageWatch zoekt statussen en labels die het kan tellen, ook op de volgende pagina\'s.</string>
+    <string name="scan_page">Deze pagina scannen</string>
+    <string name="scanning_page">Pagina %1$d scannen…</string>
+
+    <!-- Setup step 3 -->
+    <string name="step3_title">Wat moet er geteld worden?</string>
+    <string name="nothing_found">Er zijn geen statussen of labels herkend. Vul een CSS-selector in voor de elementen die geteld moeten worden.</string>
+    <string name="css_selector">CSS-selector</string>
+    <string name="scanned_pages">Gevonden op %1$d pagina\'s.</string>
+    <string name="choose_group">Er zijn meerdere groepen gevonden. Kies er één:</string>
+    <string name="count_these">Tel deze</string>
+    <string name="notify_when">Geef een melding als het aantal is</string>
+    <string name="threshold">Aantal</string>
+    <string name="how_often">Hoe vaak</string>
+    <string name="walk_pages">Op alle pagina\'s tellen (tikt op “volgende”)</string>
+    <string name="stop_rule_end">Stopt bij de eerste pagina met alleen “%1$s”.</string>
+    <string name="stop_rule_none">Stopt bij de eerste pagina zonder een van deze statussen.</string>
+    <string name="max_pages">Maximaal aantal pagina\'s</string>
+    <string name="notify_over">Ook een melding als het niet meer klopt</string>
+    <string name="name">Naam</string>
+    <string name="rescan">Pagina opnieuw scannen</string>
+    <string name="test">Testen</string>
+    <string name="testing">Bezig met testen…</string>
+    <string name="test_met">Nu: %1$d (op %2$d pagina\'s). De voorwaarde klopt, dus je krijgt bij de eerste controle een melding.</string>
+    <string name="test_not_met">Nu: %1$d (op %2$d pagina\'s). De voorwaarde klopt nog niet.</string>
+    <string name="save">Opslaan</string>
+    <string name="pick_something">Kies minstens één status en vul een aantal in.</string>
+    <string name="op_ge">of meer</string>
+    <string name="op_gt">meer dan</string>
+    <string name="op_eq">precies</string>
+    <string name="op_le">of minder</string>
+    <string name="op_lt">minder dan</string>
+</resources>
