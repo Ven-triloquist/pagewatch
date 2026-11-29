@@ -68,7 +68,7 @@
     <string name="open_page">Open page</string>
 
     <!-- Setup step 2 -->
-    <string name="step2_hint">You don't have to close pop-ups: PageWatch can read the page behind them. Careful: on some sites, declining cookies or the age check sends you to another website. Tap Scan when the page has loaded.</string>
+    <string name="step2_hint">You don\'t have to close pop-ups: PageWatch can read the page behind them. Careful: on some sites, declining cookies or the age check sends you to another website. Tap Scan when the page has loaded.</string>
     <string name="reload">Reload</string>
     <string name="left_site">This is %1$s, not %2$s. Some sites send you away when you decline cookies or the age check. Go back and tap Scan without closing the pop-up.</string>
     <string name="back_to">Back to %1$s</string>
