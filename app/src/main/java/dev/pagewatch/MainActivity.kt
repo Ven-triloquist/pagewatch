@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.work.WorkManager
 import dev.pagewatch.ui.App
 import dev.pagewatch.ui.PageWatchTheme
 
@@ -23,6 +24,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         Alerts.channels(this)
+        migrate()
+        Scheduler.scheduleAll(this)
         enableEdgeToEdge()
         openMonitor.value = intent?.getStringExtra("monitor")
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -32,6 +35,15 @@ class MainActivity : ComponentActivity() {
             PageWatchTheme {
                 App(openMonitor)
             }
+        }
+    }
+
+    /** 0.1.x scheduled checks with WorkManager periodic work; 0.2.0 uses exact alarms instead. */
+    private fun migrate() {
+        val p = getSharedPreferences("app", MODE_PRIVATE)
+        if (p.getInt("schema", 1) < 2) {
+            WorkManager.getInstance(this).cancelAllWork()
+            p.edit().putInt("schema", 2).apply()
         }
     }
 

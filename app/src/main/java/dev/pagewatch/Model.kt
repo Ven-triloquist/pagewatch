@@ -33,13 +33,27 @@ enum class Op(val symbol: String) {
     }
 }
 
-data class CheckResult(val time: Long, val count: Int, val pages: Int, val met: Boolean, val error: String?) {
+/**
+ * One check. [detail]: per-page counts ("12 + 9 + 0") on success, or where it got stuck on failure.
+ * [durationMs]: how long the check took.
+ */
+data class CheckResult(
+    val time: Long,
+    val count: Int,
+    val pages: Int,
+    val met: Boolean,
+    val error: String?,
+    val detail: String? = null,
+    val durationMs: Long = 0,
+) {
     fun toJson(): JSONObject = JSONObject().put("time", time).put("count", count).put("pages", pages)
         .put("met", met).put("error", error ?: JSONObject.NULL)
+        .put("detail", detail ?: JSONObject.NULL).put("durationMs", durationMs)
 
     companion object {
         fun from(o: JSONObject) = CheckResult(
             o.getLong("time"), o.optInt("count"), o.optInt("pages"), o.optBoolean("met"), o.optStringOrNull("error"),
+            o.optStringOrNull("detail"), o.optLong("durationMs", 0),
         )
     }
 }

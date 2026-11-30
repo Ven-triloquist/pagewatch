@@ -13,6 +13,14 @@
     <string name="state_error">Controle mislukt</string>
     <string name="state_met">Voorwaarde klopt</string>
     <string name="state_not_met">Nog niet</string>
+    <string name="state_paused">Gepauzeerd</string>
+    <string name="tagline">Houdt elke webpagina voor je in de gaten</string>
+    <string name="summary">%1$d monitors · %2$d kloppen nu</string>
+    <string name="next_check">Volgende controle %1$s</string>
+    <string name="battery_banner">Controles kunnen te laat zijn als de telefoon niet gebruikt wordt. Tik om PageWatch op de achtergrond te laten werken.</string>
+    <string name="chart_title">Recente controles</string>
+    <string name="took_seconds">duurde %1$d s</string>
+    <string name="channel_running">Lopende controles</string>
 
     <!-- Detail -->
     <string name="back">Terug</string>

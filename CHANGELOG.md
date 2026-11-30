@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- **On time:** checks are now planned with exact alarms instead of Android's job scheduler, which could postpone "every 15 minutes" by hours. Each card shows when the next check is due.
+- **Fewer "took too long to load":** a check runs as a short foreground service (a quiet "Checking…" notification while it runs), and the page renderer is kept at normal priority, so Android no longer freezes the page halfway through a background check.
+- **Clearer failures:** a page that stops responding fails after 45 s instead of 4 minutes, and the history shows where a check got stuck, how long it took, and the count per page.
+- **New look:** PageWatch colours (teal and blue, like the icon), gradient cards per state (met, not yet, failed, paused), a mini chart on every card and a chart of recent checks with the threshold line.
+- A banner on the home screen when battery optimisation can still delay checks.
+
 ## 0.1.1
 
 - The page step shows which site you are on. If the site sends you elsewhere (on some sites declining cookies or the age check does that), you get a warning and a "Back to ..." button, and scanning the wrong site is blocked.

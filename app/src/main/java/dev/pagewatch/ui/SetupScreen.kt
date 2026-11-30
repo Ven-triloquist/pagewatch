@@ -5,6 +5,7 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -521,11 +523,14 @@ private data class Quad(val base: String, val picks: List<Pick>, val known: List
 @Composable
 private fun StepTitle(n: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primary) {
-            Text(n.toString(), Modifier.padding(horizontal = 10.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+        Box(
+            Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Gradients.header),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(n.toString(), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
 

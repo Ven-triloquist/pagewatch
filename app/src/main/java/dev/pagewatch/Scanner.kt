@@ -4,13 +4,17 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -29,7 +33,8 @@ data class Discovery(val families: List<Family>, val next: String?, val pages: I
 /** Result of a full check. */
 data class Outcome(val total: Int, val pages: Int, val perPage: List<Int>)
 
-class ScanException(val code: String) : Exception(code)
+/** [code]: "no_items", "timeout", ...; [detail]: where it happened, for the history screen. */
+class ScanException(val code: String, val detail: String? = null) : Exception(code)
 
 private val END_WORDS = Regex("offline|uitverkocht|sold.?out|unavailable|niet.?beschikbaar|out.?of.?stock|gesloten|closed", RegexOption.IGNORE_CASE)
 
@@ -52,6 +57,9 @@ object Web {
             settings.displayZoomControls = false
             setDesktop(this, desktop)
             webViewClient = WebViewClient()
+            // Keep the page renderer at normal priority even when the page is not on screen;
+            // otherwise Android may freeze it during background checks.
+            setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
             resumeTimers()
         }
     }
@@ -75,15 +83,32 @@ object Web {
 /** Runs scanner.js calls in one WebView. Every call must happen on the main thread. */
 class PageSession(private val web: WebView, private val script: String) {
 
-    suspend fun js(expr: String): Any? = suspendCancellableCoroutine { cont ->
-        web.evaluateJavascript("$script\n;JSON.stringify($expr)") { raw ->
-            val value = runCatching {
-                val outer = if (raw == null || raw == "null") null else JSONTokener(raw).nextValue()
-                (outer as? String)?.let { JSONTokener(it).nextValue() }
-            }.getOrNull()
-            if (cont.isActive) cont.resume(value)
+    /** What the session is doing right now, e.g. "page 2: waiting until the list is stable". */
+    var phase: String = "loading page"
+
+    /** JavaScript calls that got no answer within 15 s (a frozen or very slow page). */
+    var stalls = 0
+
+    suspend fun js(expr: String): Any? {
+        val done = withTimeoutOrNull(15_000) {
+            suspendCancellableCoroutine { cont ->
+                web.evaluateJavascript("$script\n;JSON.stringify($expr)") { raw ->
+                    val value = runCatching {
+                        val outer = if (raw == null || raw == "null") null else JSONTokener(raw).nextValue()
+                        (outer as? String)?.let { JSONTokener(it).nextValue() }
+                    }.getOrNull()
+                    if (cont.isActive) cont.resume(Box(value))
+                }
+            }
         }
+        if (done == null) {
+            stalls++
+            if (stalls >= 3) throw ScanException("timeout", "$phase; the page stopped responding")
+        }
+        return done?.value
     }
+
+    private class Box(val value: Any?)
 
     // ---- setup: find what can be counted ----
 
@@ -203,10 +228,11 @@ class PageSession(private val web: WebView, private val script: String) {
         var sig: String? = null
         val max = if (m.walkPages) m.maxPages.coerceIn(1, 40) else 1
         while (perPage.size < max) {
+            phase = "page ${perPage.size + 1}: waiting until the list is stable"
             val p = waitStable(m, sig)
             if (p.timedOut) {
                 if (perPage.isEmpty()) {
-                    if (p.base == 0) throw ScanException("no_items")
+                    if (p.base == 0) throw ScanException("no_items", "page 1: no items matching ${m.base}")
                     // the page kept changing; count what is there
                 } else if (p.base == 0 || p.sig == sig) {
                     break // the "next" click did not lead to another page
@@ -218,6 +244,7 @@ class PageSession(private val web: WebView, private val script: String) {
             if (!m.walkPages) break
             val atEnd = if (m.end != null) p.base > 0 && p.end == p.base else p.known == 0
             if (atEnd) break
+            phase = "page ${perPage.size}: ${p.base} items, ${p.sum} counted; going to the next page"
             if (js("__PW.clickNext()") != true) break
         }
         return Outcome(total, perPage.size, perPage)
@@ -228,10 +255,22 @@ class PageSession(private val web: WebView, private val script: String) {
 object Runner {
     suspend fun check(ctx: Context, m: Monitor): Outcome = withContext(Dispatchers.Main) {
         val web = Web.create(ctx.applicationContext, m.desktop)
+        var loadError: String? = null
+        web.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                if (request?.isForMainFrame == true) loadError = error?.description?.toString()
+            }
+        }
+        val session = PageSession(web, Web.script(ctx))
         try {
             Web.layoutOffscreen(web)
             web.loadUrl(m.url)
-            withTimeout(240_000) { PageSession(web, Web.script(ctx)).count(m) }
+            withTimeout(240_000) { session.count(m) }
+        } catch (e: TimeoutCancellationException) {
+            throw ScanException("timeout", listOfNotNull(session.phase, loadError).joinToString("; "))
+        } catch (e: ScanException) {
+            val err = loadError
+            throw if (err != null) ScanException(e.code, listOfNotNull(e.detail, "load error: $err").joinToString("; ")) else e
         } finally {
             web.stopLoading()
             web.destroy()

@@ -15,6 +15,14 @@
     <string name="state_error">Check failed</string>
     <string name="state_met">Condition met</string>
     <string name="state_not_met">Not yet</string>
+    <string name="state_paused">Paused</string>
+    <string name="tagline">Watch any web page for you</string>
+    <string name="summary">%1$d monitors · %2$d met right now</string>
+    <string name="next_check">Next check %1$s</string>
+    <string name="battery_banner">Checks can be late while the phone is idle. Tap to let PageWatch run in the background.</string>
+    <string name="chart_title">Recent checks</string>
+    <string name="took_seconds">took %1$d s</string>
+    <string name="channel_running">Running checks</string>
 
     <!-- Detail -->
     <string name="back">Back</string>
