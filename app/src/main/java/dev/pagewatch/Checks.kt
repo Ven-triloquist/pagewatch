@@ -43,9 +43,9 @@ object Scheduler {
     /** When the next check of this monitor is due (0 = none). */
     fun nextAt(ctx: Context, id: String): Long = prefs(ctx).getLong(id, 0)
 
-    private fun pending(ctx: Context, id: String) = PendingIntent.getBroadcast(
+    private fun pending(ctx: Context, id: String, at: Long = 0) = PendingIntent.getBroadcast(
         ctx, id.hashCode(),
-        Intent(ctx, AlarmReceiver::class.java).setAction(ACTION).putExtra("id", id),
+        Intent(ctx, AlarmReceiver::class.java).setAction(ACTION).putExtra("id", id).putExtra("at", at),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -57,10 +57,12 @@ object Scheduler {
         val base = if (fromNow) now else (m.last?.time ?: now)
         val at = (base + interval).coerceAtLeast(now + 30_000)
         val am = ctx.getSystemService(AlarmManager::class.java)
-        val pi = pending(ctx, m.id)
-        if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        val pi = pending(ctx, m.id, at)
+        val exact = am.canScheduleExactAlarms()
+        if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         prefs(ctx).edit().putLong(m.id, at).apply()
+        AppLog.i("[${m.name}] next check at ${AppLog.time(at)}" + if (exact) "" else " (exact alarms NOT allowed, may be late)")
     }
 
     fun cancel(ctx: Context, id: String) {
@@ -82,6 +84,7 @@ object Scheduler {
         try {
             ctx.startForegroundService(Intent(ctx, CheckService::class.java).putExtra("id", id))
         } catch (e: Exception) {
+            AppLog.i("could not start the check service (${e.javaClass.simpleName}: ${e.message}); using the job scheduler instead")
             val req = OneTimeWorkRequestBuilder<CheckWorker>()
                 .setInputData(workDataOf("id" to id))
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
@@ -95,7 +98,11 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra("id") ?: return
         Store.init(ctx)
+        AppLog.init(ctx)
         val m = Store.get(id) ?: return
+        val planned = intent.getLongExtra("at", 0)
+        val late = if (planned > 0) " (planned ${AppLog.time(planned)}, ${(System.currentTimeMillis() - planned) / 1000} s late)" else ""
+        AppLog.i("[${m.name}] alarm$late")
         if (!m.enabled) return
         // Plan the next one straight away, so a failing check never breaks the chain.
         Scheduler.schedule(ctx, m, fromNow = true)
@@ -106,6 +113,8 @@ class AlarmReceiver : BroadcastReceiver() {
 /** Re-plans alarms after a restart or an app update (alarms do not survive those). */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        AppLog.init(ctx)
+        AppLog.i("${intent.action?.substringAfterLast('.')}: planning checks again")
         Scheduler.scheduleAll(ctx)
     }
 }
@@ -120,6 +129,7 @@ class CheckService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Store.init(this)
+        AppLog.init(this)
         Alerts.channels(this)
         val n = Notification.Builder(this, Alerts.CH_RUNNING)
             .setSmallIcon(R.drawable.ic_notify)
@@ -158,6 +168,8 @@ class CheckService : Service() {
 class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Store.init(applicationContext)
+        AppLog.init(applicationContext)
+        AppLog.i("check started by the job scheduler (fallback)")
         val id = inputData.getString("id") ?: return Result.failure()
         val m = Store.get(id) ?: return Result.success()
         Checks.run(applicationContext, m)
@@ -178,6 +190,8 @@ object Checks {
     suspend fun run(ctx: Context, m: Monitor) {
         withContext(Dispatchers.Main) { Store.running.add(m.id) }
         try {
+            AppLog.init(ctx)
+            AppLog.i("[${m.name}] check starts · ${AppLog.state(ctx)}")
             val start = SystemClock.elapsedRealtime()
             val now = System.currentTimeMillis()
             fun took() = SystemClock.elapsedRealtime() - start
@@ -187,25 +201,43 @@ object Checks {
             } catch (e: ScanException) {
                 CheckResult(now, 0, 0, false, e.code, e.detail, took())
             } catch (e: kotlinx.coroutines.CancellationException) {
+                AppLog.i("[${m.name}] check was stopped (${e.message})")
                 throw e
             } catch (e: Exception) {
                 CheckResult(now, 0, 0, false, e.message ?: e.javaClass.simpleName, null, took())
             }
+            AppLog.i(
+                "[${m.name}] " + (if (result.error == null) "result ${result.count} (${result.detail}) on ${result.pages} pages"
+                else "FAILED ${result.error}: ${result.detail}") + " in ${result.durationMs / 1000} s"
+            )
             var alert: String? = null
             var problem: String? = null
+            var why = ""
             Store.update(m.id) { cur ->
                 val failures = if (result.error != null) cur.failures + 1 else 0
                 val met = if (result.error != null) cur.lastMet else result.met
                 if (result.error == null) {
-                    if (result.met && cur.lastMet != true) alert = Texts.met(ctx, cur, result.count)
-                    else if (!result.met && cur.lastMet == true && cur.notifyWhenOver) alert = Texts.over(ctx, cur, result.count)
+                    when {
+                        result.met && cur.lastMet != true -> { alert = Texts.met(ctx, cur, result.count); why = "condition now met" }
+                        result.met && cur.repeatWhileMet -> { alert = Texts.met(ctx, cur, result.count); why = "condition still met (notify every check)" }
+                        result.met -> why = "condition still met; already notified, repeat is off"
+                        cur.lastMet == true && cur.notifyWhenOver -> { alert = Texts.over(ctx, cur, result.count); why = "condition no longer met" }
+                        else -> why = "condition not met"
+                    }
                 } else if (failures == 3) {
                     problem = Texts.error(ctx, result.error)
+                    why = "3 failures in a row"
+                } else {
+                    why = "failure $failures in a row"
                 }
                 cur.copy(lastMet = met, failures = failures, history = (listOf(result) + cur.history).take(HISTORY))
             }
-            alert?.let { Alerts.show(ctx, m, it, problem = false) }
-            problem?.let { Alerts.show(ctx, m, it, problem = true) }
+            val shown = alert?.let { Alerts.show(ctx, m, it, problem = false) } ?: problem?.let { Alerts.show(ctx, m, it, problem = true) }
+            AppLog.i("[${m.name}] $why; " + when (shown) {
+                null -> "no notification"
+                true -> "notification shown"
+                false -> "notification NOT shown: notifications are blocked for PageWatch"
+            })
         } finally {
             withContext(Dispatchers.Main) { Store.running.remove(m.id) }
         }
@@ -224,9 +256,27 @@ object Alerts {
         nm.createNotificationChannel(NotificationChannel(CH_RUNNING, ctx.getString(R.string.channel_running), NotificationManager.IMPORTANCE_MIN))
     }
 
-    fun show(ctx: Context, m: Monitor, text: String, problem: Boolean) {
-        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    /** True when notifications from PageWatch can appear at all (permission, app switch and alert channel). */
+    fun allowed(ctx: Context): Boolean {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        return ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+            nm.areNotificationsEnabled() &&
+            nm.getNotificationChannel(CH_ALERTS)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Test from Settings: shows a sample alert; false if notifications are blocked. */
+    fun test(ctx: Context): Boolean {
+        val sample = Monitor("test", "PageWatch", "", 15, "", emptyList(), emptyList(), null, Op.GE, 1, false, 1, false, true, false)
+        val ok = show(ctx, sample, ctx.getString(R.string.test_notification_text), problem = false)
+        AppLog.i("test notification: " + if (ok) "shown" else "NOT shown, notifications are blocked")
+        return ok
+    }
+
+    /** Returns false if the notification could not be shown (notifications blocked). */
+    fun show(ctx: Context, m: Monitor, text: String, problem: Boolean): Boolean {
+        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         channels(ctx)
+        if (!ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
         val open = PendingIntent.getActivity(
             ctx, m.id.hashCode(),
             Intent(ctx, MainActivity::class.java).putExtra("monitor", m.id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -240,8 +290,10 @@ object Alerts {
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .setShowWhen(true)
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(m.id.hashCode() + if (problem) 1 else 0, n)
+        return true
     }
 }
 

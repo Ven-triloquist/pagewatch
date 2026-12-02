@@ -1,14 +1,13 @@
 package dev.pagewatch.ui
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.LocaleList
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,12 +42,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.pagewatch.Alerts
 import dev.pagewatch.R
 
 @SuppressLint("BatteryLife")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onLog: () -> Unit) {
     val ctx = LocalContext.current
     // Re-read permission states when coming back from the system screens.
     var tick by remember { mutableIntStateOf(0) }
@@ -62,7 +62,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val lm = ctx.getSystemService(LocaleManager::class.java)
     val current = lm.applicationLocales.toLanguageTags().substringBefore('-').ifEmpty { null }
-    val notificationsOn = ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val notificationsOn = Alerts.allowed(ctx)
     val batteryFree = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
 
@@ -97,6 +97,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             ) {
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             }
+            OutlinedButton(
+                onClick = {
+                    if (!Alerts.test(ctx)) Toast.makeText(ctx, ctx.getString(R.string.notif_off), Toast.LENGTH_LONG).show()
+                },
+                modifier = Modifier.padding(top = 4.dp),
+            ) { Text(stringResource(R.string.test_notification)) }
             Spacer(Modifier.height(12.dp))
             Status(
                 ok = batteryFree,
@@ -105,6 +111,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             ) {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName)))
             }
+
+            Spacer(Modifier.height(24.dp))
+            Section(stringResource(R.string.log))
+            Text(stringResource(R.string.log_body), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onLog, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.open_log)) }
 
             Spacer(Modifier.height(24.dp))
             Section(stringResource(R.string.updates))

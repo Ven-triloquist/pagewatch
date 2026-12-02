@@ -105,6 +105,7 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     var maxPagesText by remember { mutableStateOf(editing?.maxPages?.toString() ?: "10") }
     var desktop by remember { mutableStateOf(editing?.desktop ?: true) }
     var notifyWhenOver by remember { mutableStateOf(editing?.notifyWhenOver ?: false) }
+    var repeatWhileMet by remember { mutableStateOf(editing?.repeatWhileMet ?: true) }
     var customSelector by remember { mutableStateOf("") }
 
     // Result of the scan (or, when editing, the group stored in the monitor).
@@ -198,6 +199,7 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
             enabled = editing?.enabled ?: true,
             notifyWhenOver = notifyWhenOver,
             sentence = sentence,
+            repeatWhileMet = repeatWhileMet,
             lastMet = editing?.lastMet,
             failures = editing?.failures ?: 0,
             history = editing?.history ?: emptyList(),
@@ -435,6 +437,11 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = repeatWhileMet, onCheckedChange = { repeatWhileMet = it })
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.repeat_while_met), style = MaterialTheme.typography.bodyMedium)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(checked = notifyWhenOver, onCheckedChange = { notifyWhenOver = it })

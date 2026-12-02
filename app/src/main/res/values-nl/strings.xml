@@ -52,6 +52,19 @@
     <string name="get_update">Nieuwste versie downloaden</string>
     <string name="about">Over</string>
     <string name="about_body">PageWatch %1$s. Controles draaien alleen op deze telefoon; er wordt niets verstuurd behalve het opvragen van de pagina\'s zelf.</string>
+    <string name="test_notification">Testmelding sturen</string>
+    <string name="test_notification_text">Test: zo ziet een melding van PageWatch eruit.</string>
+    <string name="notif_banner">Meldingen staan uit, dus je hoort niet wanneer een voorwaarde klopt. Tik om ze toe te staan.</string>
+    <string name="log">Logboek</string>
+    <string name="log_body">Wat er bij elke controle op de achtergrond gebeurde: wanneer hij liep, de toestand van de telefoon (scherm, batterijbesparing, netwerk), wat de pagina liet zien en of er een melding is gestuurd. Sla het op in Downloads en stuur het door als er iets misgaat.</string>
+    <string name="open_log">Logboek openen</string>
+    <string name="log_hint">Nieuwste bovenaan. Het logboek blijft op deze telefoon tot je het opslaat of deelt.</string>
+    <string name="log_empty">Nog niets gelogd.</string>
+    <string name="save_downloads">Opslaan in Downloads</string>
+    <string name="log_saved">Opgeslagen in Downloads als %1$s</string>
+    <string name="log_not_saved">Het logboek kon niet worden opgeslagen.</string>
+    <string name="share">Delen</string>
+    <string name="clear_log">Logboek wissen</string>
 
     <!-- Notifications -->
     <string name="channel_alerts">Meldingen</string>
@@ -98,6 +111,7 @@
     <string name="stop_rule_none">Stopt bij de eerste pagina zonder een van deze statussen.</string>
     <string name="max_pages">Maximaal aantal pagina\'s</string>
     <string name="notify_over">Ook een melding als het niet meer klopt</string>
+    <string name="repeat_while_met">Bij elke controle een melding zolang het klopt (uit: alleen als het gaat kloppen)</string>
     <string name="name">Naam</string>
     <string name="rescan">Pagina opnieuw scannen</string>
     <string name="test">Testen</string>

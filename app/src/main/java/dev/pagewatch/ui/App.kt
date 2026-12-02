@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /**
- * Navigation as a small route stack: "home", "detail/<id>", "setup", "setup/<id>", "settings".
+ * Navigation as a small route stack: "home", "detail/<id>", "setup", "setup/<id>", "settings", "log".
  */
 @Composable
 fun App(openMonitor: MutableState<String?>) {
@@ -42,6 +42,7 @@ fun App(openMonitor: MutableState<String?>) {
             onBack = ::back,
             onSaved = { replace("detail/$it") },
         )
-        route == "settings" -> SettingsScreen(onBack = ::back)
+        route == "settings" -> SettingsScreen(onBack = ::back, onLog = { go("log") })
+        route == "log" -> LogScreen(onBack = ::back)
     }
 }

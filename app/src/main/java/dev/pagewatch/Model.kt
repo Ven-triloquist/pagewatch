@@ -79,6 +79,8 @@ data class Monitor(
     val enabled: Boolean,
     val notifyWhenOver: Boolean,
     val sentence: String = "",
+    /** Notify at every check while the condition is met, not only when it starts being met. */
+    val repeatWhileMet: Boolean = true,
     val lastMet: Boolean? = null,
     val failures: Int = 0,
     val history: List<CheckResult> = emptyList(),
@@ -94,6 +96,7 @@ data class Monitor(
         .put("op", op.name).put("threshold", threshold)
         .put("walkPages", walkPages).put("maxPages", maxPages).put("desktop", desktop)
         .put("enabled", enabled).put("notifyWhenOver", notifyWhenOver).put("sentence", sentence)
+        .put("repeatWhileMet", repeatWhileMet)
         .put("lastMet", lastMet ?: JSONObject.NULL).put("failures", failures)
         .put("history", JSONArray(history.map { it.toJson() }))
 
@@ -115,6 +118,7 @@ data class Monitor(
             enabled = o.optBoolean("enabled", true),
             notifyWhenOver = o.optBoolean("notifyWhenOver", false),
             sentence = o.optString("sentence", ""),
+            repeatWhileMet = o.optBoolean("repeatWhileMet", true),
             lastMet = if (o.isNull("lastMet") || !o.has("lastMet")) null else o.getBoolean("lastMet"),
             failures = o.optInt("failures", 0),
             history = o.optJSONArray("history")?.objects()?.map(CheckResult::from) ?: emptyList(),

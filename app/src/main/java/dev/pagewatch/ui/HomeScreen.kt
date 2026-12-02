@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.pagewatch.Alerts
 import dev.pagewatch.Checks
 import dev.pagewatch.Monitor
 import dev.pagewatch.R
@@ -77,6 +78,7 @@ fun HomeScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -> Un
     val ctx = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val v = Store.version.intValue // redraw on every change
     val monitors = Store.all()
+    val notifOk = rememberOnResume { Alerts.allowed(ctx) }
     val batteryFree = rememberOnResume { ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName) }
 
     Scaffold(
@@ -111,6 +113,11 @@ fun HomeScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -> Un
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            if (!notifOk && monitors.isNotEmpty()) item {
+                Banner(stringResource(R.string.notif_banner)) {
+                    ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                }
+            }
             if (!batteryFree && monitors.isNotEmpty()) item {
                 Banner(stringResource(R.string.battery_banner)) {
                     ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName)))

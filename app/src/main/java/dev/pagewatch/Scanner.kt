@@ -5,7 +5,10 @@ import android.content.Context
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceError
+import android.os.SystemClock
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +91,9 @@ class PageSession(private val web: WebView, private val script: String) {
 
     /** JavaScript calls that got no answer within 15 s (a frozen or very slow page). */
     var stalls = 0
+
+    /** Where page-by-page progress goes during a check (the app log). */
+    var log: (String) -> Unit = {}
 
     suspend fun js(expr: String): Any? {
         val done = withTimeoutOrNull(15_000) {
@@ -230,6 +236,8 @@ class PageSession(private val web: WebView, private val script: String) {
         while (perPage.size < max) {
             phase = "page ${perPage.size + 1}: waiting until the list is stable"
             val p = waitStable(m, sig)
+            log("page ${perPage.size + 1}: ${p.base} items, ${p.sum} counted, ${p.end} end status, ${p.known} known" +
+                (if (p.timedOut) " (never stable)" else "") + (if (stalls > 0) ", $stalls slow answers" else ""))
             if (p.timedOut) {
                 if (perPage.isEmpty()) {
                     if (p.base == 0) throw ScanException("no_items", "page 1: no items matching ${m.base}")
@@ -253,27 +261,100 @@ class PageSession(private val web: WebView, private val script: String) {
 
 /** Background check: loads the page in an off-screen WebView and counts. */
 object Runner {
-    suspend fun check(ctx: Context, m: Monitor): Outcome = withContext(Dispatchers.Main) {
+    /**
+     * Checks the page. If nothing could be counted, it waits a moment and tries once more with a
+     * fresh page that skips the browser cache (a stale cached page or a network hiccup right after
+     * the phone wakes up can leave the list empty).
+     */
+    suspend fun check(ctx: Context, m: Monitor): Outcome = try {
+        attempt(ctx, m, 1)
+    } catch (e: ScanException) {
+        if (e.code != "no_items") throw e
+        AppLog.i("[${m.name}] nothing counted; trying again in 15 s without cache")
+        delay(15_000)
+        attempt(ctx, m, 2)
+    }
+
+    private suspend fun attempt(ctx: Context, m: Monitor, n: Int): Outcome = withContext(Dispatchers.Main) {
+        val tag = "[${m.name}]" + if (n > 1) " (try $n)" else ""
         val web = Web.create(ctx.applicationContext, m.desktop)
+        if (n > 1) web.settings.cacheMode = WebSettings.LOAD_NO_CACHE
         var loadError: String? = null
+        val subErrors = mutableListOf<String>()
+        var subErrorCount = 0
+        val started = SystemClock.elapsedRealtime()
+        var finished = false
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                if (!finished) {
+                    finished = true
+                    AppLog.i("$tag page loaded in ${(SystemClock.elapsedRealtime() - started) / 1000} s: ${short(url)}")
+                }
+            }
+
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                if (request?.isForMainFrame == true) loadError = error?.description?.toString()
+                val what = "${error?.description} ${short(request?.url?.toString())}"
+                if (request?.isForMainFrame == true) {
+                    loadError = error?.description?.toString()
+                    AppLog.i("$tag page error: $what")
+                } else {
+                    subErrorCount++
+                    if (subErrors.size < 4) subErrors += what
+                }
+            }
+
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, response: WebResourceResponse?) {
+                val code = response?.statusCode ?: 0
+                val what = "HTTP $code ${short(request?.url?.toString())}"
+                if (request?.isForMainFrame == true) {
+                    loadError = "HTTP $code"
+                    AppLog.i("$tag page answered $what")
+                } else {
+                    subErrorCount++
+                    if (subErrors.size < 4) subErrors += what
+                }
             }
         }
         val session = PageSession(web, Web.script(ctx))
+        session.log = { AppLog.i("$tag $it") }
+        AppLog.i("$tag loading ${short(m.url)}" + if (n > 1) " (no cache)" else "")
         try {
             Web.layoutOffscreen(web)
             web.loadUrl(m.url)
-            withTimeout(240_000) { session.count(m) }
+            val o = withTimeout(240_000) { session.count(m) }
+            if (subErrorCount > 0) AppLog.i("$tag $subErrorCount failed requests on the page, e.g. ${subErrors.joinToString(" | ")}")
+            o
         } catch (e: TimeoutCancellationException) {
+            AppLog.i("$tag gave up after 4 min: ${session.phase}")
             throw ScanException("timeout", listOfNotNull(session.phase, loadError).joinToString("; "))
         } catch (e: ScanException) {
+            if (subErrorCount > 0) AppLog.i("$tag $subErrorCount failed requests on the page, e.g. ${subErrors.joinToString(" | ")}")
+            if (e.code == "no_items") runCatching { AppLog.i("$tag what the page showed: ${describe(session, m)}") }
             val err = loadError
             throw if (err != null) ScanException(e.code, listOfNotNull(e.detail, "load error: $err").joinToString("; ")) else e
         } finally {
             web.stopLoading()
             web.destroy()
         }
+    }
+
+    /** Title, address, whether the browser thinks it is online, and the start of the text: why was the list empty? */
+    private suspend fun describe(session: PageSession, m: Monitor): String {
+        val base = JSONObject.quote(m.base)
+        val o = session.js(
+            """({title: document.title, href: location.href, ready: document.readyState, online: navigator.onLine,
+               len: document.body ? document.body.innerText.length : -1, items: document.querySelectorAll($base).length,
+               text: document.body ? document.body.innerText.replace(/\s+/g, ' ').slice(0, 240) : ''})"""
+        ) as? JSONObject ?: return "no answer from the page"
+        return "title \"${o.optString("title")}\", ${short(o.optString("href"))}, ${o.optString("ready")}, " +
+            "online ${o.optBoolean("online")}, ${o.optInt("items")} items, ${o.optInt("len")} characters of text: " +
+            "\"${o.optString("text")}\""
+    }
+
+    /** Host and path only, cut to a readable length. */
+    private fun short(url: String?): String {
+        if (url == null) return "?"
+        val u = url.substringBefore('?').removePrefix("https://").removePrefix("http://")
+        return if (u.length > 90) u.take(90) + "…" else u
     }
 }

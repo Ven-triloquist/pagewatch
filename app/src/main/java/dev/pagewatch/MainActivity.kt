@@ -23,7 +23,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(this)
+        AppLog.init(this)
         Alerts.channels(this)
+        if (savedInstanceState == null) {
+            val v = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+            AppLog.i("app opened, version $v · ${AppLog.state(this)}")
+        }
         migrate()
         Scheduler.scheduleAll(this)
         enableEdgeToEdge()

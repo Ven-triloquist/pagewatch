@@ -54,6 +54,19 @@
     <string name="get_update">Get the latest version</string>
     <string name="about">About</string>
     <string name="about_body">PageWatch %1$s. Checks run on this phone only; nothing is sent anywhere except the page requests themselves.</string>
+    <string name="test_notification">Send a test notification</string>
+    <string name="test_notification_text">Test: this is how a PageWatch alert looks.</string>
+    <string name="notif_banner">Notifications are blocked, so you won’t hear when a condition is met. Tap to allow them.</string>
+    <string name="log">Log</string>
+    <string name="log_body">What happened during each background check: when it ran, the phone’s state (screen, battery saver, network), what the page showed and whether a notification was sent. Save it to Downloads and send it when something goes wrong.</string>
+    <string name="open_log">Open the log</string>
+    <string name="log_hint">Newest first. The log stays on this phone until you save or share it.</string>
+    <string name="log_empty">Nothing logged yet.</string>
+    <string name="save_downloads">Save to Downloads</string>
+    <string name="log_saved">Saved to Downloads as %1$s</string>
+    <string name="log_not_saved">Could not save the log.</string>
+    <string name="share">Share</string>
+    <string name="clear_log">Clear log</string>
 
     <!-- Notifications -->
     <string name="channel_alerts">Alerts</string>
@@ -100,6 +113,7 @@
     <string name="stop_rule_none">Stops at the first page without any of these statuses.</string>
     <string name="max_pages">Maximum pages</string>
     <string name="notify_over">Also notify me when it is no longer true</string>
+    <string name="repeat_while_met">Notify at every check while it is true (off: only when it becomes true)</string>
     <string name="name">Name</string>
     <string name="rescan">Scan the page again</string>
     <string name="test">Test</string>

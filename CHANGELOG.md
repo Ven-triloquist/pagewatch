@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- **Log:** Settings → Log shows what happened during every check: when the alarm fired and how late, the phone's state (screen, Doze, battery saver, network, notifications), each page's count, what the page showed when nothing could be counted, and whether a notification was sent. "Save to Downloads" writes it to a text file you can send.
+- **Notification at every check while the condition is true:** before, you only got one notification at the moment it became true. That is now an option per monitor, on by default. Turn it off in the monitor's settings to get the old behaviour.
+- **Retries an empty page:** if a check finds nothing to count, PageWatch waits 15 s and loads the page once more, skipping the cache, before it reports a failure.
+- **Blocked notifications are visible:** a banner on the home screen and the Settings status now also notice notifications switched off in Android's settings, and Settings has a "Send a test notification" button.
+
 ## 0.2.0
 
 - **On time:** checks are now planned with exact alarms instead of Android's job scheduler, which could postpone "every 15 minutes" by hours. Each card shows when the next check is due.
