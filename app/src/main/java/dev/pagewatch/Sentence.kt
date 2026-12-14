@@ -32,6 +32,14 @@ object Sentence {
     private val bareMinutes = Regex("""\b(\d+)\s*(minuten|minutes|min)\b""")
     private val url = Regex("""(https?://\S+)|\b((?:[a-z0-9-]+\.)+(?:nl|com|be|de|org|net|eu|io|uk|fr|es|it|info|shop|store|app|dev|[a-z]{2,6}))(/[^\s]*)?""")
 
+    /** "... when the total changes" / "wanneer het aantal stijgt": compare with the previous check. */
+    private fun changeOp(s: String): Op? = when {
+        Regex("""\b(stijgt|toeneemt|omhoog gaat|hoger wordt|erbij komt|erbij komen|goes up|increases|rises)\b""").containsMatchIn(s) -> Op.RISES
+        Regex("""\b(daalt|afneemt|omlaag gaat|lager wordt|eraf gaat|goes down|decreases|drops|falls)\b""").containsMatchIn(s) -> Op.FALLS
+        Regex("""\b(verandert|veranderd|verandering|veranderingen|wijzigt|gewijzigd|wijziging|wijzigingen|changes?|changed)\b""").containsMatchIn(s) -> Op.CHANGES
+        else -> null
+    }
+
     private fun num(s: String?): Int? = s?.let { it.toIntOrNull() ?: numbers[it] }
 
     fun parse(sentence: String): Parsed {
@@ -55,9 +63,9 @@ object Sentence {
         }
         if (minutes == null) minutes = bareMinutes.find(s)?.groupValues?.get(1)?.toIntOrNull()
 
-        var op: Op? = null
+        var op: Op? = changeOp(s)
         var threshold: Int? = null
-        for ((re, o) in conditions) {
+        if (op == null) for ((re, o) in conditions) {
             val m = re.find(s) ?: continue
             val n = m.groupValues.drop(1).firstNotNullOfOrNull { num(it) } ?: continue
             op = o; threshold = n

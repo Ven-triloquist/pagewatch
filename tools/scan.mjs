@@ -56,9 +56,10 @@ await send('Page.navigate', { url });
 await sleep(4000);
 let disc;
 for (let t = 0; t < 20; t++) { disc = await js('__PW.discover()'); if (disc.families.length) break; await sleep(800); }
+console.log('page:', await js(`({title: document.title, url: location.href, text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 200)})`));
 console.log('next button:', disc.next);
 for (const f of disc.families) {
-  console.log(`\n[${f.kind}] ${f.base}  total=${f.total}  end=${f.endKey}`);
+  console.log(`\n[${f.kind}] ${f.base}  total=${f.total}  end=${f.endKey}${f.example ? `  e.g. "${f.example}"` : ''}`);
   for (const o of f.options) console.log(`   ${String(o.count).padStart(3)}  ${o.label}   (${o.selector}${o.text ? ` = "${o.text}"` : ''})`);
 }
 

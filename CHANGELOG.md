@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- **Notify when a number changes:** three new conditions, "changes", "goes up" and "goes down", compare each check with the previous one. The notification shows the old and new number, e.g. "Items in the list: 172 → 173". The first check only notes the number. If a check reaches fewer pages than last time, it checks again before notifying, so one page that didn't load doesn't cause a false alert.
+- **Count the items in a list:** the scan now also finds repeated cards and rows (news posts, notices, products) as "Items in the list", with an example title, so you don't need a CSS selector. Statuses still come first on pages that have them.
+- **Longer lists:** up to 60 pages per check (25 by default), with more time for long walks. On sites whose "Next" button is a normal link, the walk stops at the last page right away instead of waiting.
+- The sentence understands "when it changes / goes up / goes down" ("wanneer het verandert / stijgt / daalt").
+
 ## 0.3.0
 
 - **Log:** Settings → Log shows what happened during every check: when the alarm fired and how late, the phone's state (screen, Doze, battery saver, network, notifications), each page's count, what the page showed when nothing could be counted, and whether a notification was sent. "Save to Downloads" writes it to a text file you can send.

@@ -29,7 +29,7 @@ data class Option(val selector: String, val text: String?, val label: String, va
 }
 
 /** A group of options that share one kind of element, e.g. every span.status on the page. */
-data class Family(val kind: String, val base: String, val total: Int, val options: List<Option>, val endKey: String?)
+data class Family(val kind: String, val base: String, val total: Int, val options: List<Option>, val endKey: String?, val example: String? = null)
 
 data class Discovery(val families: List<Family>, val next: String?, val pages: Int)
 
@@ -38,6 +38,9 @@ data class Outcome(val total: Int, val pages: Int, val perPage: List<Int>)
 
 /** [code]: "no_items", "timeout", ...; [detail]: where it happened, for the history screen. */
 class ScanException(val code: String, val detail: String? = null) : Exception(code)
+
+/** Most pages a check walks through. */
+const val MAX_PAGES = 60
 
 private val END_WORDS = Regex("offline|uitverkocht|sold.?out|unavailable|niet.?beschikbaar|out.?of.?stock|gesloten|closed", RegexOption.IGNORE_CASE)
 
@@ -129,6 +132,7 @@ class PageSession(private val web: WebView, private val script: String) {
                     Option(it.getString("selector"), it.optStringOrNull("text"), it.optString("label"), it.optString("key"), it.optInt("count"))
                 },
                 endKey = f.optStringOrNull("endKey"),
+                example = f.optStringOrNull("example"),
             )
         } ?: emptyList()
         return Discovery(fams, o.optStringOrNull("next"), 1)
@@ -232,7 +236,7 @@ class PageSession(private val web: WebView, private val script: String) {
         var total = 0
         val perPage = mutableListOf<Int>()
         var sig: String? = null
-        val max = if (m.walkPages) m.maxPages.coerceIn(1, 40) else 1
+        val max = if (m.walkPages) m.maxPages.coerceIn(1, MAX_PAGES) else 1
         while (perPage.size < max) {
             phase = "page ${perPage.size + 1}: waiting until the list is stable"
             val p = waitStable(m, sig)
@@ -321,11 +325,11 @@ object Runner {
         try {
             Web.layoutOffscreen(web)
             web.loadUrl(m.url)
-            val o = withTimeout(240_000) { session.count(m) }
+            val o = withTimeout(limitMs(m)) { session.count(m) }
             if (subErrorCount > 0) AppLog.i("$tag $subErrorCount failed requests on the page, e.g. ${subErrors.joinToString(" | ")}")
             o
         } catch (e: TimeoutCancellationException) {
-            AppLog.i("$tag gave up after 4 min: ${session.phase}")
+            AppLog.i("$tag gave up after ${limitMs(m) / 60_000} min: ${session.phase}")
             throw ScanException("timeout", listOfNotNull(session.phase, loadError).joinToString("; "))
         } catch (e: ScanException) {
             if (subErrorCount > 0) AppLog.i("$tag $subErrorCount failed requests on the page, e.g. ${subErrors.joinToString(" | ")}")
@@ -350,6 +354,10 @@ object Runner {
             "online ${o.optBoolean("online")}, ${o.optInt("items")} items, ${o.optInt("len")} characters of text: " +
             "\"${o.optString("text")}\""
     }
+
+    /** 4 minutes, plus 15 s for every page after the 10th (long lists such as 20 pages of notices). */
+    private fun limitMs(m: Monitor): Long =
+        240_000L + if (m.walkPages) (m.maxPages.coerceIn(1, MAX_PAGES) - 10).coerceAtLeast(0) * 15_000L else 0L
 
     /** Host and path only, cut to a readable length. */
     private fun short(url: String?): String {

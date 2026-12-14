@@ -232,7 +232,7 @@ fun MonitorCard(m: Monitor, onClick: (() -> Unit)?) {
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(Texts.condition(m), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = white)
+                Text(Texts.condition(LocalContext.current, m), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = white)
                 Text(
                     when {
                         running -> stringResource(R.string.checking)
@@ -258,7 +258,7 @@ fun MonitorCard(m: Monitor, onClick: (() -> Unit)?) {
         val counts = m.history.take(16).reversed()
         if (counts.size >= 2) {
             Spacer(Modifier.height(12.dp))
-            Sparkline(counts.map { if (it.error != null) null else it.count }, m.threshold)
+            Sparkline(counts.map { if (it.error != null) null else it.count }, if (m.op.change) null else m.threshold)
         }
     }
 }
@@ -282,9 +282,9 @@ fun StateChip(m: Monitor) {
 
 /** Small white bar chart of recent counts (null = failed check), with the threshold as a line. */
 @Composable
-private fun Sparkline(values: List<Int?>, threshold: Int) {
+private fun Sparkline(values: List<Int?>, threshold: Int?) {
     Canvas(Modifier.fillMaxWidth().height(34.dp)) {
-        val max = (values.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(threshold).coerceAtLeast(1).toFloat()
+        val max = (values.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(threshold ?: 0).coerceAtLeast(1).toFloat()
         val slot = size.width / values.size
         val barW = slot * 0.6f
         values.forEachIndexed { i, v ->
@@ -296,8 +296,10 @@ private fun Sparkline(values: List<Int?>, threshold: Int) {
                 cornerRadius = CornerRadius(3f, 3f),
             )
         }
-        val y = size.height - threshold / max * size.height
-        drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2f,
-            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+        if (threshold != null) {
+            val y = size.height - threshold / max * size.height
+            drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2f,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+        }
     }
 }

@@ -195,9 +195,16 @@ object Checks {
             val start = SystemClock.elapsedRealtime()
             val now = System.currentTimeMillis()
             fun took() = SystemClock.elapsedRealtime() - start
+            val prev = m.lastGood
             val result = try {
-                val o = Runner.check(ctx, m)
-                CheckResult(now, o.total, o.pages, m.op.test(o.total, m.threshold), null, o.perPage.joinToString(" + "), took())
+                var o = Runner.check(ctx, m)
+                // "Changes": a walk that reached fewer pages than last time is more likely a page that
+                // did not load than a shorter list, so check once more before reporting a change.
+                if (m.op.change && prev != null && o.pages < prev.pages && o.total != prev.count) {
+                    AppLog.i("[${m.name}] only ${o.pages} pages this time (last time ${prev.pages}); checking again")
+                    o = Runner.check(ctx, m)
+                }
+                CheckResult(now, o.total, o.pages, m.op.test(o.total, m.threshold, prev?.count), null, o.perPage.joinToString(" + "), took())
             } catch (e: ScanException) {
                 CheckResult(now, 0, 0, false, e.code, e.detail, took())
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -217,7 +224,10 @@ object Checks {
                 val failures = if (result.error != null) cur.failures + 1 else 0
                 val met = if (result.error != null) cur.lastMet else result.met
                 if (result.error == null) {
+                    val before = cur.lastGood?.count
                     when {
+                        cur.op.change && result.met -> { alert = Texts.changed(ctx, cur, before ?: 0, result.count); why = "changed from $before to ${result.count}" }
+                        cur.op.change -> why = if (before == null) "first count, kept as the starting point" else "no change ($before)"
                         result.met && cur.lastMet != true -> { alert = Texts.met(ctx, cur, result.count); why = "condition now met" }
                         result.met && cur.repeatWhileMet -> { alert = Texts.met(ctx, cur, result.count); why = "condition still met (notify every check)" }
                         result.met -> why = "condition still met; already notified, repeat is off"
@@ -301,13 +311,21 @@ object Alerts {
 object Texts {
     fun labels(m: Monitor): String = m.picks.joinToString(" + ") { it.label }
 
-    fun condition(m: Monitor): String = "${labels(m)} ${m.op.symbol} ${m.threshold}"
+    fun condition(ctx: Context, m: Monitor): String = when (m.op) {
+        Op.CHANGES -> ctx.getString(R.string.cond_changes, labels(m))
+        Op.RISES -> ctx.getString(R.string.cond_rises, labels(m))
+        Op.FALLS -> ctx.getString(R.string.cond_falls, labels(m))
+        else -> "${labels(m)} ${m.op.symbol} ${m.threshold}"
+    }
+
+    fun changed(ctx: Context, m: Monitor, from: Int, to: Int) =
+        ctx.getString(R.string.alert_changed, labels(m), from, to)
 
     fun met(ctx: Context, m: Monitor, count: Int) =
-        ctx.getString(R.string.alert_met, count, labels(m), condition(m))
+        ctx.getString(R.string.alert_met, count, labels(m), condition(ctx, m))
 
     fun over(ctx: Context, m: Monitor, count: Int) =
-        ctx.getString(R.string.alert_over, count, labels(m), condition(m))
+        ctx.getString(R.string.alert_over, count, labels(m), condition(ctx, m))
 
     fun error(ctx: Context, code: String?): String = when (code) {
         "no_items" -> ctx.getString(R.string.err_no_items)

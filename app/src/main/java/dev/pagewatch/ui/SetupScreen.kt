@@ -66,6 +66,7 @@ import dev.pagewatch.CheckResult
 import dev.pagewatch.Checks
 import dev.pagewatch.Discovery
 import dev.pagewatch.Family
+import dev.pagewatch.MAX_PAGES
 import dev.pagewatch.Monitor
 import dev.pagewatch.Op
 import dev.pagewatch.Option
@@ -102,7 +103,7 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     var op by remember { mutableStateOf(editing?.op ?: Op.GE) }
     var thresholdText by remember { mutableStateOf(editing?.threshold?.toString() ?: "1") }
     var walkPages by remember { mutableStateOf(editing?.walkPages ?: true) }
-    var maxPagesText by remember { mutableStateOf(editing?.maxPages?.toString() ?: "10") }
+    var maxPagesText by remember { mutableStateOf(editing?.maxPages?.toString() ?: "25") }
     var desktop by remember { mutableStateOf(editing?.desktop ?: true) }
     var notifyWhenOver by remember { mutableStateOf(editing?.notifyWhenOver ?: false) }
     var repeatWhileMet by remember { mutableStateOf(editing?.repeatWhileMet ?: true) }
@@ -112,7 +113,7 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     var discovery by remember {
         mutableStateOf(editing?.let { m ->
             Discovery(
-                families = listOf(Family("class", m.base, 0, m.known.ifEmpty { m.picks }.map { Option(it.selector, it.text, it.label, it.key, -1) }, m.end?.key)),
+                families = listOf(Family(if (m.picks.any { it.key == "items" }) "items" else "class", m.base, 0, m.known.ifEmpty { m.picks }.map { Option(it.selector, it.text, it.label, it.key, -1) }, m.end?.key)),
                 next = if (m.walkPages) "›" else null,
                 pages = 0,
             )
@@ -155,13 +156,20 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
         return here.isEmpty() || pageUrl.startsWith("about:") || here == target || here.endsWith(".$target")
     }
 
-    fun onScanned(d: Discovery) {
+    fun onScanned(found: Discovery) {
+        // A list of cards/rows is one option: "items in the list".
+        val d = found.copy(families = found.families.map { f ->
+            if (f.kind == "items") f.copy(options = f.options.map { it.copy(label = ctx.getString(R.string.list_items)) }) else f
+        })
         discovery = d
         picked.clear()
         // Pick the group and statuses the sentence mentions, if any.
         val idx = d.families.indexOfFirst { Sentence.mentioned(sentence, it.options).isNotEmpty() }
         familyIndex = if (idx >= 0) idx else 0
-        d.families.getOrNull(familyIndex)?.let { f -> Sentence.mentioned(sentence, f.options).forEach { picked.add(it.key) } }
+        d.families.getOrNull(familyIndex)?.let { f ->
+            Sentence.mentioned(sentence, f.options).forEach { picked.add(it.key) }
+            if (f.kind == "items") picked.add("items")
+        }
         walkPages = d.next != null
         if (name.isBlank()) name = Uri.parse(normalizedUrl()).host?.removePrefix("www.") ?: ""
         step = 3
@@ -170,8 +178,8 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
     fun draft(): Monitor? {
         val d = discovery
         val fam = d?.families?.getOrNull(familyIndex)
-        val threshold = thresholdText.toIntOrNull() ?: return null
-        val maxPages = maxPagesText.toIntOrNull()?.coerceIn(1, 40) ?: 10
+        val threshold = thresholdText.toIntOrNull() ?: if (op.change) 0 else return null
+        val maxPages = maxPagesText.toIntOrNull()?.coerceIn(1, MAX_PAGES) ?: 25
         val (base, picks, known, end) = if (fam != null) {
             val picks = fam.options.filter { it.key in picked }.map { it.toPick() }
             if (picks.isEmpty()) return null
@@ -238,7 +246,11 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                                 R.string.understood,
                                 parsed.url ?: "–",
                                 parsed.intervalMin?.let { Texts.interval(ctx, it) } ?: "–",
-                                if (parsed.op != null) "${parsed.op.symbol} ${parsed.threshold}" else "–",
+                                when {
+                                    parsed.op == null -> "–"
+                                    parsed.op.change -> parsed.op.symbol
+                                    else -> "${parsed.op.symbol} ${parsed.threshold}"
+                                },
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -375,11 +387,18 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                             Text(stringResource(R.string.choose_group), style = MaterialTheme.typography.labelLarge)
                             d.families.forEachIndexed { i, f ->
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    RadioButton(selected = familyIndex == i, onClick = { familyIndex = i; picked.clear() })
-                                    Text(
-                                        f.options.take(4).joinToString(" · ") { it.label } + if (f.options.size > 4) " …" else "",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
+                                    RadioButton(selected = familyIndex == i, onClick = {
+                                        familyIndex = i; picked.clear(); if (f.kind == "items") picked.add("items")
+                                    })
+                                    Column {
+                                        Text(
+                                            f.options.take(4).joinToString(" · ") { it.label } + if (f.options.size > 4) " …" else "",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                        f.example?.takeIf { f.kind == "items" && it.isNotBlank() }?.let {
+                                            Text(stringResource(R.string.for_example, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -402,14 +421,18 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
 
                     Text(stringResource(R.string.notify_when), style = MaterialTheme.typography.labelLarge)
                     OpChips(op) { op = it }
-                    OutlinedTextField(
-                        value = thresholdText,
-                        onValueChange = { thresholdText = it.filter(Char::isDigit).take(5) },
-                        label = { Text(stringResource(R.string.threshold)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (op.change) {
+                        Text(stringResource(R.string.change_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        OutlinedTextField(
+                            value = thresholdText,
+                            onValueChange = { thresholdText = it.filter(Char::isDigit).take(5) },
+                            label = { Text(stringResource(R.string.threshold)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
 
                     Text(stringResource(R.string.how_often), style = MaterialTheme.typography.labelLarge)
                     IntervalChips(intervalMin) { intervalMin = it }
@@ -468,7 +491,11 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                             Text(
                                 if (r.error != null) Texts.error(ctx, r.error)
                                 else stringResource(
-                                    if (r.met) R.string.test_met else R.string.test_not_met,
+                                    when {
+                                        op.change -> R.string.test_change
+                                        r.met -> R.string.test_met
+                                        else -> R.string.test_not_met
+                                    },
                                     r.count, r.pages,
                                 ),
                                 Modifier.padding(12.dp),
@@ -486,7 +513,7 @@ fun SetupScreen(editId: String?, onBack: () -> Unit, onSaved: (String) -> Unit) 
                                     val now = System.currentTimeMillis()
                                     test = try {
                                         val o = Runner.check(ctx, dm)
-                                        CheckResult(now, o.total, o.pages, dm.op.test(o.total, dm.threshold), null)
+                                        CheckResult(now, o.total, o.pages, dm.op.test(o.total, dm.threshold, dm.lastGood?.count), null)
                                     } catch (e: ScanException) {
                                         CheckResult(now, 0, 0, false, e.code)
                                     } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
@@ -546,6 +573,7 @@ private fun StepTitle(n: Int, text: String) {
 private fun OpChips(op: Op, onChange: (Op) -> Unit) {
     val labels = mapOf(
         Op.GE to R.string.op_ge, Op.GT to R.string.op_gt, Op.EQ to R.string.op_eq, Op.LE to R.string.op_le, Op.LT to R.string.op_lt,
+        Op.CHANGES to R.string.op_changes, Op.RISES to R.string.op_rises, Op.FALLS to R.string.op_falls,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Op.entries.forEach { o ->

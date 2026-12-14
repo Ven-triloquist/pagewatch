@@ -109,7 +109,7 @@ fun DetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit) {
                 Panel {
                     Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
-                    Chart(m.history.take(30).reversed(), m.threshold)
+                    Chart(m.history.take(30).reversed(), if (m.op.change) null else m.threshold)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Legend(Brand.Mint, stringResource(R.string.state_met))
@@ -168,10 +168,10 @@ private fun Legend(color: Color, text: String) {
 
 /** Bars per check (oldest left), coloured by outcome, with the threshold as a dashed line. */
 @Composable
-private fun Chart(results: List<CheckResult>, threshold: Int) {
+private fun Chart(results: List<CheckResult>, threshold: Int?) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     val label = MaterialTheme.colorScheme.onSurfaceVariant
-    val max = (results.filter { it.error == null }.maxOfOrNull { it.count } ?: 0).coerceAtLeast(threshold).coerceAtLeast(1)
+    val max = (results.filter { it.error == null }.maxOfOrNull { it.count } ?: 0).coerceAtLeast(threshold ?: 0).coerceAtLeast(1)
     Row {
         Column(Modifier.height(140.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(max.toString(), style = MaterialTheme.typography.labelSmall, color = label)
@@ -191,8 +191,10 @@ private fun Chart(results: List<CheckResult>, threshold: Int) {
                 val h = if (r.error != null) 8f else (r.count.toFloat() / max * size.height).coerceAtLeast(6f)
                 drawRoundRect(color, Offset(i * slot + (slot - barW) / 2, size.height - h), Size(barW, h), CornerRadius(6f, 6f))
             }
-            val y = size.height - threshold.toFloat() / max * size.height
-            drawLine(Brand.Amber, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+            if (threshold != null) {
+                val y = size.height - threshold.toFloat() / max * size.height
+                drawLine(Brand.Amber, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+            }
         }
     }
 }

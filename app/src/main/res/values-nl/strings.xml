@@ -111,6 +111,17 @@
     <string name="stop_rule_none">Stopt bij de eerste pagina zonder een van deze statussen.</string>
     <string name="max_pages">Maximaal aantal pagina\'s</string>
     <string name="notify_over">Ook een melding als het niet meer klopt</string>
+    <string name="op_changes">verandert</string>
+    <string name="op_rises">stijgt</string>
+    <string name="op_falls">daalt</string>
+    <string name="cond_changes">%1$s: elke verandering</string>
+    <string name="cond_rises">%1$s: stijgt</string>
+    <string name="cond_falls">%1$s: daalt</string>
+    <string name="alert_changed">%1$s: %2$d → %3$d</string>
+    <string name="change_hint">Vergeleken met de vorige controle. De eerste controle onthoudt alleen het aantal.</string>
+    <string name="test_change">Nu: %1$d (op %2$d pagina\'s). Je krijgt een melding zodra dit aantal verandert.</string>
+    <string name="list_items">Items in de lijst</string>
+    <string name="for_example">bijv. “%1$s”</string>
     <string name="repeat_while_met">Bij elke controle een melding zolang het klopt (uit: alleen als het gaat kloppen)</string>
     <string name="name">Naam</string>
     <string name="rescan">Pagina opnieuw scannen</string>

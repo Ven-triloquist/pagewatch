@@ -97,6 +97,56 @@
     return out;
   }
 
+  // 3. Item lists: the same kind of card, row or tile repeated on the page, e.g. 10 news posts or
+  //    39 profile tiles. Counted as a whole: "how many items are in the list".
+  var SKIP_TAGS = /^(script|style|option|br|span|a|i|b|em|strong|small|img|svg|path|use|g|p|h[1-6]|button|input|label|source|picture|time|figure|noscript|iframe)$/;
+  var NOT_KIND = /^(is-|has-)|active|current|selected|hover|open|first|last|odd|even/i;
+  function itemFamilies() {
+    var groups = {};
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var tag = el.tagName.toLowerCase();
+      if (SKIP_TAGS.test(tag) || !el.parentElement) continue;
+      if (el.closest('nav,header,footer,aside,form,select,[role="navigation"],[role="menu"],[role="menubar"]')) continue;
+      // Classes that name the kind of item, not this one item (drop "post-44642", "is-active", ...).
+      var cls = Array.prototype.slice.call(el.classList || []).filter(function (c) { return !/\d/.test(c) && !NOT_KIND.test(c); }).slice(0, 2);
+      if (!cls.length && !/^(li|tr|article)$/.test(tag)) continue;
+      var s = sel(tag, cls);
+      var g = groups[s] || (groups[s] = { base: s, total: 0, linked: 0, chars: 0, parents: [], els: [] });
+      g.total++;
+      if (el.querySelector('a[href]') || el.closest('a[href]')) g.linked++;
+      g.chars += Math.min(text(el).length, 400);
+      if (g.parents.indexOf(el.parentElement) < 0) g.parents.push(el.parentElement);
+      if (g.els.length < 400) g.els.push(el);
+    }
+    var out = [];
+    for (var k in groups) {
+      var gr = groups[k];
+      if (gr.total < 3 || gr.total > 400) continue;
+      if (gr.linked / gr.total < 0.6 || gr.chars / gr.total < 15) continue;
+      if (gr.parents.length > Math.max(3, gr.total / 3)) continue; // one list, not scattered blocks
+      out.push(gr);
+    }
+    // Of nested groups with the same number of items keep the outer one (the card, not its title).
+    out = out.filter(function (g1) {
+      return !out.some(function (o) {
+        return o !== g1 && o.total === g1.total && g1.els.every(function (e) {
+          return o.els.some(function (p) { return p !== e && p.contains(e); });
+        });
+      });
+    });
+    out.sort(function (a, b) { return b.total * Math.min(b.chars / b.total, 60) - a.total * Math.min(a.chars / a.total, 60); });
+    return out.slice(0, 2).map(function (g2) {
+      var first = g2.els[0];
+      var h = first.querySelector('h1,h2,h3,h4,h5,[class*="title"]');
+      return {
+        kind: 'items', base: g2.base, total: g2.total, example: text(h || first).slice(0, 70),
+        options: [{ selector: g2.base, text: null, label: 'Items', key: 'items', count: g2.total }]
+      };
+    });
+  }
+
   function matches(opt) {
     var els;
     try { els = document.querySelectorAll(opt.selector); } catch (e) { return 0; }
@@ -135,6 +185,13 @@
       if (peers.length && !e.classList.contains('enabled') && !e.closest('.enabled')) continue;
       // Never pick a "previous" arrow.
       if (/prev|left|vorige|terug/i.test((typeof e.className === 'string' ? e.className : '') + ' ' + (e.getAttribute('aria-label') || ''))) continue;
+      // A pager made of real links shows its last "next" as plain text: that one does nothing.
+      if (!e.closest('a[href],button,[role="button"],[onclick]') && e.parentElement) {
+        var links = e.parentElement.querySelectorAll('a[href]');
+        var real = false;
+        for (var r = 0; r < links.length && !real; r++) real = !/^(#|javascript:)/i.test(links[r].getAttribute('href'));
+        if (real) continue;
+      }
       return e;
     }
     return null;
@@ -162,7 +219,9 @@
       var tf = textFamilies().filter(function (f) { return !f.options.every(function (o) { return classLabels[o.label]; }); });
       var fams = cf.concat(tf);
       fams.sort(function (a, b) { return b.total - a.total; });
-      fams = fams.slice(0, 6);
+      // Statuses first when the page has them (status dots on profile tiles); otherwise the list items (news, notices).
+      var items = itemFamilies();
+      fams = cf.length ? fams.slice(0, 4).concat(items) : items.concat(fams.slice(0, 4));
       fams.forEach(function (f) {
         f.endKey = null;
         f.options.forEach(function (o) { if (!f.endKey && (isEndWord(o.label) || isEndWord(o.key))) f.endKey = o.key; });

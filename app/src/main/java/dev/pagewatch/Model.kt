@@ -22,14 +22,23 @@ data class Pick(val selector: String, val text: String?, val label: String, val 
 }
 
 enum class Op(val symbol: String) {
-    GE("≥"), GT(">"), EQ("="), LE("≤"), LT("<");
+    GE("≥"), GT(">"), EQ("="), LE("≤"), LT("<"),
 
-    fun test(value: Int, threshold: Int) = when (this) {
+    /** Compared with the previous successful check instead of a fixed number. */
+    CHANGES("↕"), RISES("↑"), FALLS("↓");
+
+    val change: Boolean get() = this == CHANGES || this == RISES || this == FALLS
+
+    /** [prev]: count of the previous successful check (only used by the change conditions; null = none yet). */
+    fun test(value: Int, threshold: Int, prev: Int? = null) = when (this) {
         GE -> value >= threshold
         GT -> value > threshold
         EQ -> value == threshold
         LE -> value <= threshold
         LT -> value < threshold
+        CHANGES -> prev != null && value != prev
+        RISES -> prev != null && value > prev
+        FALLS -> prev != null && value < prev
     }
 }
 
@@ -86,6 +95,9 @@ data class Monitor(
     val history: List<CheckResult> = emptyList(),
 ) {
     val last: CheckResult? get() = history.firstOrNull()
+
+    /** Latest check that worked (the baseline for "changes"). */
+    val lastGood: CheckResult? get() = history.firstOrNull { it.error == null }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("url", url).put("intervalMin", intervalMin)
