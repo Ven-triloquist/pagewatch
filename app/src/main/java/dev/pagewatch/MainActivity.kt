@@ -30,6 +30,9 @@ class MainActivity : ComponentActivity() {
             AppLog.i("app opened, version $v · ${AppLog.state(this)}")
         }
         migrate()
+        // A downloaded update is deleted once it is installed or abandoned (not while one is running).
+        if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
+        Updater.checkNowAndThen(this)
         Scheduler.scheduleAll(this)
         enableEdgeToEdge()
         openMonitor.value = intent?.getStringExtra("monitor")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- **Update from inside the app:** Settings → Updates → "Check for updates" finds a new version on GitHub, downloads it and installs it over the current one. Android asks you to confirm (and, the very first time, to allow PageWatch to install updates). The downloaded file is deleted afterwards, so nothing piles up in Downloads.
+- PageWatch checks for a new version at most twice a day when you open it, and shows a banner on the home screen when one is ready.
+- Before installing, the app checks that the download is PageWatch, newer, and signed with the same key.
+
 ## 0.4.0
 
 - **Notify when a number changes:** three new conditions, "changes", "goes up" and "goes down", compare each check with the previous one. The notification shows the old and new number, e.g. "Items in the list: 172 → 173". The first check only notes the number. If a check reaches fewer pages than last time, it checks again before notifying, so one page that didn't load doesn't cause a false alert.

@@ -34,3 +34,7 @@ node tools/scan.mjs https://example.com/ "Label to count" 10
 ```
 
 This runs the same scanner and page walk in headless Chrome (Node 22+, no packages needed).
+
+## Updates
+
+Settings → Updates checks the latest GitHub release (public API, no login), downloads the APK into the app's cache, verifies that it is PageWatch, newer and signed with the same key, and installs it with Android's `PackageInstaller`. The download is deleted afterwards.

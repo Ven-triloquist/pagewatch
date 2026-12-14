@@ -115,6 +115,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         AppLog.init(ctx)
         AppLog.i("${intent.action?.substringAfterLast('.')}: planning checks again")
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.cleanup(ctx)
         Scheduler.scheduleAll(ctx)
     }
 }

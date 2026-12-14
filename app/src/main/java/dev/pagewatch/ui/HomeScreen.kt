@@ -70,6 +70,7 @@ import dev.pagewatch.R
 import dev.pagewatch.Scheduler
 import dev.pagewatch.Store
 import dev.pagewatch.Texts
+import dev.pagewatch.Updater
 import java.util.Date
 
 @SuppressLint("BatteryLife")
@@ -113,6 +114,9 @@ fun HomeScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -> Un
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            (Updater.state.value as? Updater.State.Available)?.let { up ->
+                item { Banner(stringResource(R.string.update_banner, up.release.version), onClick = onSettings) }
+            }
             if (!notifOk && monitors.isNotEmpty()) item {
                 Banner(stringResource(R.string.notif_banner)) {
                     ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
