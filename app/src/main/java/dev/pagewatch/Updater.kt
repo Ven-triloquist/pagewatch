@@ -89,6 +89,38 @@ object Updater {
         if (System.currentTimeMillis() - at > 12 * 3600_000L) check(ctx, quiet = true)
     }
 
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("app", Context.MODE_PRIVATE)
+
+    /** Version for which "Later" was tapped in the pop-up; it stays quiet until a newer one. */
+    fun dismissedVersion(ctx: Context): String? = prefs(ctx).getString("dismissedVersion", null)
+
+    fun dismiss(ctx: Context, version: String) {
+        prefs(ctx).edit().putString("dismissedVersion", version).apply()
+    }
+
+    /**
+     * Background check from the regular page checks, at most every 12 hours: posts one notification
+     * per new version, so you hear about it without opening the app.
+     */
+    suspend fun backgroundCheck(ctx: Context) {
+        val app = ctx.applicationContext
+        val p = prefs(app)
+        if (System.currentTimeMillis() - p.getLong("updateCheckedAt", 0) < 12 * 3600_000L) return
+        p.edit().putLong("updateCheckedAt", System.currentTimeMillis()).apply()
+        val rel = runCatching { withContext(Dispatchers.IO) { fetchLatest() } }
+            .onFailure { AppLog.i("background update check failed: ${it.message}") }
+            .getOrNull() ?: return
+        if (!newer(rel.version, installed(app))) return
+        withContext(Dispatchers.Main) {
+            lastRelease = rel
+            if (state.value is State.Idle || state.value is State.UpToDate || state.value is State.Failed) state.value = State.Available(rel)
+        }
+        if (p.getString("notifiedVersion", null) == rel.version) return
+        val shown = Alerts.update(app, rel.version)
+        p.edit().putString("notifiedVersion", rel.version).apply()
+        AppLog.i("update ${rel.version} found in the background; notification " + if (shown) "shown" else "NOT shown (blocked)")
+    }
+
     private fun fetchLatest(): Release {
         val c = URL(LATEST).openConnection() as HttpURLConnection
         c.setRequestProperty("Accept", "application/vnd.github+json")

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- **Update notification:** while PageWatch runs its checks, it looks for a new version at most twice a day and notifies you once per new version ("PageWatch X is available. Tap to update."). Tapping it opens Settings → Updates. The notification has its own "Updates" channel, so you can switch it off separately.
+- **Update pop-up:** when you open PageWatch and a new version is waiting, a pop-up offers "Update now" or "Later". "Later" keeps it quiet until the next version; the banner and Settings still show it.
+
 ## 0.5.0
 
 - **Update from inside the app:** Settings → Updates → "Check for updates" finds a new version on GitHub, downloads it and installs it over the current one. Android asks you to confirm (and, the very first time, to allow PageWatch to install updates). The downloaded file is deleted afterwards, so nothing piles up in Downloads.

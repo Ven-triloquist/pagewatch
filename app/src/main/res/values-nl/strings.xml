@@ -61,6 +61,10 @@
     <string name="allow_installs_button">Updates toestaan</string>
     <string name="open_github">Releaseopmerkingen op GitHub</string>
     <string name="update_banner">PageWatch %1$s is beschikbaar. Tik om bij te werken.</string>
+    <string name="channel_updates">Updates</string>
+    <string name="update_dialog_title">Update beschikbaar</string>
+    <string name="update_dialog_text">Versie %1$s staat klaar om te installeren.</string>
+    <string name="later">Later</string>
     <string name="about">Over</string>
     <string name="about_body">PageWatch %1$s. Controles draaien alleen op deze telefoon; er wordt niets verstuurd behalve het opvragen van de pagina\'s zelf.</string>
     <string name="test_notification">Testmelding sturen</string>

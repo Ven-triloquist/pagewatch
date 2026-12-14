@@ -249,6 +249,8 @@ object Checks {
                 true -> "notification shown"
                 false -> "notification NOT shown: notifications are blocked for PageWatch"
             })
+            // Piggyback: at most every 12 h, look for a new PageWatch version and notify once.
+            runCatching { Updater.backgroundCheck(ctx) }
         } finally {
             withContext(Dispatchers.Main) { Store.running.remove(m.id) }
         }
@@ -259,12 +261,14 @@ object Alerts {
     const val CH_ALERTS = "alerts"
     const val CH_PROBLEMS = "problems"
     const val CH_RUNNING = "running"
+    const val CH_UPDATES = "updates"
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_ALERTS, ctx.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_PROBLEMS, ctx.getString(R.string.channel_problems), NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_RUNNING, ctx.getString(R.string.channel_running), NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATES, ctx.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     /** True when notifications from PageWatch can appear at all (permission, app switch and alert channel). */
@@ -273,6 +277,30 @@ object Alerts {
         return ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
             nm.areNotificationsEnabled() &&
             nm.getNotificationChannel(CH_ALERTS)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** "PageWatch X is available": tapping it opens Settings → Updates. False if notifications are blocked. */
+    fun update(ctx: Context, version: String): Boolean {
+        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        channels(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        val open = PendingIntent.getActivity(
+            ctx, 0x5550,
+            Intent(ctx, MainActivity::class.java).putExtra("updates", true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val text = ctx.getString(R.string.update_banner, version)
+        val n = Notification.Builder(ctx, CH_UPDATES)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setColor(0xFF00A389.toInt())
+            .setContentTitle(ctx.getString(R.string.update_dialog_title))
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(0x5550, n)
+        return true
     }
 
     /** Test from Settings: shows a sample alert; false if notifications are blocked. */

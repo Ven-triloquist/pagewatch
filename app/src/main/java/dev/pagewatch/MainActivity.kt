@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.work.WorkManager
 import dev.pagewatch.ui.App
+import dev.pagewatch.ui.UPDATES_ROUTE
 import dev.pagewatch.ui.PageWatchTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
         Updater.checkNowAndThen(this)
         Scheduler.scheduleAll(this)
         enableEdgeToEdge()
-        openMonitor.value = intent?.getStringExtra("monitor")
+        openMonitor.value = target(intent)
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -55,8 +56,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Where a tapped notification leads: a monitor's id, or [UPDATES_ROUTE] for Settings → Updates. */
+    private fun target(intent: Intent?): String? =
+        intent?.getStringExtra("monitor") ?: if (intent?.getBooleanExtra("updates", false) == true) UPDATES_ROUTE else null
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra("monitor")?.let { openMonitor.value = it }
+        target(intent)?.let { openMonitor.value = it }
     }
 }

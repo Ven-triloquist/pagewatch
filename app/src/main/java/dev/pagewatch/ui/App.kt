@@ -8,12 +8,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.pagewatch.R
+import dev.pagewatch.Updater
+
+/** Value of the "open" state that leads to Settings (from the update notification). */
+const val UPDATES_ROUTE = "#updates"
 
 /**
  * Navigation as a small route stack: "home", "detail/<id>", "setup", "setup/<id>", "settings", "log".
  */
 @Composable
 fun App(openMonitor: MutableState<String?>) {
+    val ctx = LocalContext.current
     var stack by rememberSaveable { mutableStateOf(listOf("home")) }
     val route = stack.last()
 
@@ -22,7 +38,38 @@ fun App(openMonitor: MutableState<String?>) {
     fun replace(r: String) { stack = stack.dropLast(1) + r }
 
     LaunchedEffect(openMonitor.value) {
-        openMonitor.value?.let { stack = listOf("home", "detail/$it"); openMonitor.value = null }
+        openMonitor.value?.let {
+            stack = if (it == UPDATES_ROUTE) listOf("home", "settings") else listOf("home", "detail/$it")
+            if (it == UPDATES_ROUTE && Updater.state.value !is Updater.State.Available) Updater.check(ctx)
+            openMonitor.value = null
+        }
+    }
+
+    // Pop-up once per new version ("Later" keeps it quiet until the next one).
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val up = Updater.state.value
+    if (up is Updater.State.Available && !asked && route != "settings" && Updater.dismissedVersion(ctx) != up.release.version) {
+        val notes = up.release.notes.lines().map { it.replace("**", "").trim() }.filter { it.isNotBlank() }.take(3).joinToString("\n")
+        AlertDialog(
+            onDismissRequest = { asked = true },
+            title = { Text(stringResource(R.string.update_dialog_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.update_dialog_text, up.release.version))
+                    if (notes.isNotBlank()) Text(notes, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    asked = true
+                    if (ctx.packageManager.canRequestPackageInstalls()) Updater.update(ctx, up.release)
+                    go("settings")
+                }) { Text(stringResource(R.string.update_now)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asked = true; Updater.dismiss(ctx, up.release.version) }) { Text(stringResource(R.string.later)) }
+            },
+        )
     }
     BackHandler(enabled = stack.size > 1) { back() }
 
