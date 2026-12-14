@@ -37,18 +37,34 @@ fun App(openMonitor: MutableState<String?>) {
     fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
     fun replace(r: String) { stack = stack.dropLast(1) + r }
 
+    // Opened from the update notification: no pop-up as well. An unsaved monitor in setup is kept;
+    // Settings → Updates opens once setup is left.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    var updatesPending by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openMonitor.value) {
         openMonitor.value?.let {
-            stack = if (it == UPDATES_ROUTE) listOf("home", "settings") else listOf("home", "detail/$it")
-            if (it == UPDATES_ROUTE && Updater.state.value !is Updater.State.Available) Updater.check(ctx)
+            if (it == UPDATES_ROUTE) {
+                asked = true
+                if (route.startsWith("setup")) updatesPending = true else stack = listOf("home", "settings")
+                if (Updater.state.value !is Updater.State.Available) Updater.check(ctx)
+            } else {
+                stack = listOf("home", "detail/$it")
+            }
             openMonitor.value = null
         }
     }
+    LaunchedEffect(route, updatesPending) {
+        if (updatesPending && !route.startsWith("setup")) {
+            updatesPending = false
+            stack = listOf("home", "settings")
+        }
+    }
 
-    // Pop-up once per new version ("Later" keeps it quiet until the next one).
-    var asked by rememberSaveable { mutableStateOf(false) }
+    // Pop-up once per new version, only on the home screen ("Later" keeps it quiet until the next one;
+    // tapping outside only closes it for now).
     val up = Updater.state.value
-    if (up is Updater.State.Available && !asked && route != "settings" && Updater.dismissedVersion(ctx) != up.release.version) {
+    if (up is Updater.State.Available && !asked && route == "home" && Updater.dismissedVersion(ctx) != up.release.version) {
+        LaunchedEffect(up.release.version) { Updater.popupShown(ctx, up.release.version) }
         val notes = up.release.notes.lines().map { it.replace("**", "").trim() }.filter { it.isNotBlank() }.take(3).joinToString("\n")
         AlertDialog(
             onDismissRequest = { asked = true },

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1
+
+- **No double prompts:** once the pop-up has shown a new version, you don't also get a notification for it (and none after "Later"). Opening PageWatch from the update notification goes straight to Settings → Updates without the pop-up.
+- **Remembers a waiting update:** a new version found earlier is still shown (banner, pop-up, Settings) after PageWatch restarts, without asking GitHub again.
+- **Never interrupts setup:** the pop-up only appears on the home screen. If you tap the update notification while setting up a monitor, your unsaved monitor is kept and Settings → Updates opens once you leave setup.
+- Tapping outside the pop-up only closes it for now; only "Later" keeps it quiet until the next version. Every update decision is written to the log.
+
 ## 0.6.0
 
 - **Update notification:** while PageWatch runs its checks, it looks for a new version at most twice a day and notifies you once per new version ("PageWatch X is available. Tap to update."). Tapping it opens Settings → Updates. The notification has its own "Updates" channel, so you can switch it off separately.

@@ -75,27 +75,62 @@ object Updater {
                 }
                 newer(rel.version, installed(app)) -> {
                     lastRelease = rel
+                    keep(app, rel)
                     AppLog.i("update available: ${rel.version} (installed ${installed(app)})")
                     State.Available(rel)
                 }
-                else -> if (quiet) State.Idle else State.UpToDate
+                else -> {
+                    keep(app, null)
+                    if (quiet) State.Idle else State.UpToDate
+                }
             }
         }
     }
 
     /** At most every 12 hours when the app is opened, so the home screen can say an update is waiting. */
     fun checkNowAndThen(ctx: Context) {
+        restore(ctx)
         val at = ctx.getSharedPreferences("app", Context.MODE_PRIVATE).getLong("updateCheckedAt", 0)
         if (System.currentTimeMillis() - at > 12 * 3600_000L) check(ctx, quiet = true)
     }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("app", Context.MODE_PRIVATE)
 
+    /** Keeps the found release, so a restarted app still knows an update is waiting (null = forget). */
+    private fun keep(ctx: Context, rel: Release?) {
+        val e = prefs(ctx).edit()
+        if (rel == null) e.remove("release")
+        else e.putString("release", JSONObject().put("version", rel.version).put("notes", rel.notes)
+            .put("apkUrl", rel.apkUrl).put("size", rel.size).toString())
+        e.apply()
+    }
+
+    /** On app start: a remembered release that is still newer than this version means an update is waiting. */
+    private fun restore(ctx: Context) {
+        if (state.value !is State.Idle) return
+        val o = prefs(ctx).getString("release", null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
+        val rel = Release(o.optString("version"), o.optString("notes"), o.optString("apkUrl"), o.optLong("size"))
+        if (newer(rel.version, installed(ctx))) {
+            lastRelease = rel
+            state.value = State.Available(rel)
+        } else {
+            keep(ctx, null) // installed by now
+        }
+    }
+
+    /** The pop-up showed this version; the background check then doesn't notify for it as well. */
+    fun popupShown(ctx: Context, version: String) {
+        if (prefs(ctx).getString("popupVersion", null) == version) return
+        prefs(ctx).edit().putString("popupVersion", version).apply()
+        AppLog.i("update $version shown as pop-up")
+    }
+
     /** Version for which "Later" was tapped in the pop-up; it stays quiet until a newer one. */
     fun dismissedVersion(ctx: Context): String? = prefs(ctx).getString("dismissedVersion", null)
 
     fun dismiss(ctx: Context, version: String) {
         prefs(ctx).edit().putString("dismissedVersion", version).apply()
+        AppLog.i("update $version: Later chosen")
     }
 
     /**
@@ -110,12 +145,15 @@ object Updater {
         val rel = runCatching { withContext(Dispatchers.IO) { fetchLatest() } }
             .onFailure { AppLog.i("background update check failed: ${it.message}") }
             .getOrNull() ?: return
-        if (!newer(rel.version, installed(app))) return
+        if (!newer(rel.version, installed(app))) { keep(app, null); return }
+        keep(app, rel)
         withContext(Dispatchers.Main) {
             lastRelease = rel
             if (state.value is State.Idle || state.value is State.UpToDate || state.value is State.Failed) state.value = State.Available(rel)
         }
-        if (p.getString("notifiedVersion", null) == rel.version) return
+        if (p.getString("notifiedVersion", null) == rel.version) { AppLog.i("update ${rel.version}: already notified"); return }
+        if (p.getString("popupVersion", null) == rel.version) { AppLog.i("update ${rel.version}: already shown as pop-up, no notification"); return }
+        if (p.getString("dismissedVersion", null) == rel.version) { AppLog.i("update ${rel.version}: Later chosen, no notification"); return }
         val shown = Alerts.update(app, rel.version)
         p.edit().putString("notifiedVersion", rel.version).apply()
         AppLog.i("update ${rel.version} found in the background; notification " + if (shown) "shown" else "NOT shown (blocked)")
